@@ -8,6 +8,10 @@
     "start": "electron --no-sandbox --chat .",
     "start:call": "electron --no-sandbox --call .",
     "launch": "powershell -NoProfile -ExecutionPolicy Bypass -File launcher/start-pet.ps1 -Mode Repo",
+    "test": "node --test --test-isolation=none",
+    "validate:live2d": "node scripts/validate-live2d-call.js",
+    "validate:fullbody": "node scripts/validate-fullbody-rig.js",
+    "verify": "node --test --test-isolation=none && node scripts/validate-live2d-call.js && node scripts/validate-fullbody-rig.js",
     "dist": "electron-builder --win",
     "pack:portable-folder": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pack-portable-folder.ps1"
   },
