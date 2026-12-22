@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ricardo-M-Lin/desktop-pet/schemas/chat.schema.json",
+  "title": "对话窗口 IPC 消息契约（chat:start / delta / done / error）",
+  "description": "对应 electron/chat-backend.cjs 的 chat:start 处理与 electron/chat-preload.cjs 暴露的 onDelta/onDone/onError。",
+  "type": "object",
+  "$defs": {
+    "chatMessage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "content"],
+      "properties": {
+        "role": { "type": "string", "enum": ["system", "user", "assistant"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 20000 }
+      }
+    },
+    "chatStartRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requestId", "messages"],
+      "properties": {
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "messages": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/chatMessage" }
+        }
+      }
+    },
+    "chatDeltaEvent": {
+      "type": "object",
+      "required": ["requestId", "delta"],
+      "properties": {
+        "requestId": { "type": "string" },
+        "delta": { "type": "string" }
+      }
+    },
+    "chatDoneEvent": {
+      "type": "object",
+      "required": ["requestId", "content", "aborted"],
+      "properties": {
+        "requestId": { "type": "string" },
+        "content": { "type": "string" },
+        "model": { "type": "string" },
+        "aborted": { "type": "boolean" }
+      }
+    },
+    "chatErrorEvent": {
+      "type": "object",
+      "required": ["requestId", "message", "code", "aborted"],
+      "properties": {
+        "requestId": { "type": "string" },
+        "message": { "type": "string" },
+        "code": {
+          "type": "string",
+          "enum": ["no_key", "no_messages", "timeout", "aborted", "empty", "network", "http_error", "bad_response", "api_error", "error"]
+        },
+        "status": { "type": "integer", "minimum": 0 },
+        "partial": { "type": "string" },
+        "aborted": { "type": "boolean" }
+      }
+    }
+  }
+}

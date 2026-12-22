@@ -1,0 +1,236 @@
+﻿{
+    "generated_at":  "2026-12-22",
+    "note":  "Live2D/角色素材清单：这些文件为第三方角色同人派生素材，不随 MIT 许可授权；当前仍存放在 Git 中，后续应迁出为受控存储并保留本清单。",
+    "total_files":  38,
+    "total_bytes":  47349956,
+    "entries":  [
+                    {
+                        "path":  ".live2d/eri_call_bust_skeleton.cmo3",
+                        "bytes":  744772,
+                        "sha256":  "21d5d523a43e9389f74be46bb66a3e7efddb10df8ce484f478f47808423add97",
+                        "folder":  ".live2d/eri_call_bust_skeleton.cmo3"
+                    },
+                    {
+                        "path":  ".live2d/layers/00_reference_flat.png",
+                        "bytes":  710378,
+                        "sha256":  "44055300216bfd5de835296550d9bb7db695795bbd48929e80c91c7ee1a6e5f5",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/01_body.png",
+                        "bytes":  393294,
+                        "sha256":  "ae75619d644f17e43d6b8141a0590e21fb8106a7fe378ea823cc06800739bb93",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/02_back_hair.png",
+                        "bytes":  710378,
+                        "sha256":  "44055300216bfd5de835296550d9bb7db695795bbd48929e80c91c7ee1a6e5f5",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/03_face.png",
+                        "bytes":  111441,
+                        "sha256":  "b3fb8ac442bb750ae7fdffe9b85801609061db3055dda9879a31ef0bfe7dff55",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/04_front_hair.png",
+                        "bytes":  192913,
+                        "sha256":  "b420f3a1bfacb19f1ef9a0a1ac9ba947660e14f9386520058229f50eac0dd146",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/05_eye_left.png",
+                        "bytes":  10417,
+                        "sha256":  "a4503e47b5add73754b6c2d77b4541c8757196963b021447d735320334e89886",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/05_eye_right.png",
+                        "bytes":  10299,
+                        "sha256":  "5f8813546557429610bd59b773c12d253e890c5daef6c84fbb276abd0ed89110",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/06_mouth.png",
+                        "bytes":  3777,
+                        "sha256":  "abf0fdf651cf914589122e6be9825b0c0553e8714f353e2d9a3a41737adb92e0",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/07_bow_left.png",
+                        "bytes":  29052,
+                        "sha256":  "825548685167953c6c6ef3afe5f8db1f8a6982992c3692f014eabcfb4ec6e690",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/07_bow_right.png",
+                        "bytes":  28808,
+                        "sha256":  "21d9374f38f0eddade2259de9bfa4588ae8150471ba2552aa6b67e15b3836ea1",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/08_left_sleeve.png",
+                        "bytes":  149314,
+                        "sha256":  "0fb14e5703c3a5dc11468e913025e833a52f7a7635f6e4e5d9a7e93551fe2ec0",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/08_right_sleeve.png",
+                        "bytes":  148803,
+                        "sha256":  "cf3fc58cb9ca98e7bb5785437535451c5576f45d01911570b84ca818bdf5b5c1",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/09_hand_gesture_area.png",
+                        "bytes":  154946,
+                        "sha256":  "4231114b730d3e9de5687f0a6dfec4be7306e1ac962b92c39cd29918a35a2409",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/layer-alignment-guide.png",
+                        "bytes":  701286,
+                        "sha256":  "21e947b56d06a0fef359f85c3df18960a2254645faf2fdf340e9ad8e6d434e13",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/layers/layer-pack.json",
+                        "bytes":  3945,
+                        "sha256":  "aded84026a6006d19d15731ebc38a6555fe0f4fbe5aee2d2987e4dac58d28044",
+                        "folder":  ".live2d/layers"
+                    },
+                    {
+                        "path":  ".live2d/live2d-layer-manifest.json",
+                        "bytes":  1707,
+                        "sha256":  "9144263c2ba905803b41f1ac19628b55febeacda8937ca2f8d57c23ccc55f8f2",
+                        "folder":  ".live2d/live2d-layer-manifest.json"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/00_REFERENCE_GUIDE.png",
+                        "bytes":  710378,
+                        "sha256":  "44055300216bfd5de835296550d9bb7db695795bbd48929e80c91c7ee1a6e5f5",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/01_BODY_BASE.png",
+                        "bytes":  699404,
+                        "sha256":  "1dd48881a32a04dee5fcf6fdfcf5af9d1df7030ed94c8e60cb00fcbdc4ef32db",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/02_BACK_HAIR.png",
+                        "bytes":  717155,
+                        "sha256":  "3b2f5f8f208106ff3b98feff6e6dfe7393ff6316f5c34bf06d84b086f3ceb7ca",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/03_FACE_BASE.png",
+                        "bytes":  651906,
+                        "sha256":  "5acaf7fa6f3ea0f9543f2eaace6b7474a4d17ceacc337a231392bff83fe18d61",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/04_FRONT_HAIR.png",
+                        "bytes":  675016,
+                        "sha256":  "be1e836022dfe2849821a50e26b719f06aa31c1531a088d247b219cbb80f8f64",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/05_EYE_LEFT.png",
+                        "bytes":  659854,
+                        "sha256":  "c5fdd7d072ddf3d1e49d06aa9d8e947c3addfd54fc6838604917b483b5a5d62b",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/05_EYE_RIGHT.png",
+                        "bytes":  659796,
+                        "sha256":  "858f4fdd806658b476b36c74a86486be1e3298d0d907de978db3afaaa7652ebc",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/06_MOUTH.png",
+                        "bytes":  659107,
+                        "sha256":  "336e02d447ad1db38cecaed84be21ca2a40ec80b88f5ba5587e553a16528b487",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/07_BOW_LEFT.png",
+                        "bytes":  665312,
+                        "sha256":  "0c300bc99881ae73aeb1ffccc0c7083531ac378a855849d770036fb3ceed3144",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/07_BOW_RIGHT.png",
+                        "bytes":  665338,
+                        "sha256":  "0f8c12c142fe9d9bbd9dd4294bf70c66facacca155321227e1bc3e78ada542be",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/08_SLEEVES.png",
+                        "bytes":  682902,
+                        "sha256":  "c3c4a60a80027e65148523913fe030614bd8f6649f02ee355d172bb5601242f2",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/eri_call_bust_reconstructed.ora",
+                        "bytes":  7958318,
+                        "sha256":  "a4537cfcf5064fe893ab9d87573e69becaa1d4508ecfecc50d0fb86a9b53eb61",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/eri_call_bust_reconstructed.psd",
+                        "bytes":  8296572,
+                        "sha256":  "44bf7cffeaf2bfe4104d555feff35e444cfaef6019eb883be0c8b91e213789d3",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/reconstructed/eri_call_bust_standard.psd",
+                        "bytes":  9017874,
+                        "sha256":  "087e8743fea1ea5eac71a399c1642c50c59ab6e5bd6589fdbf9a37cb01bda788",
+                        "folder":  ".live2d/reconstructed"
+                    },
+                    {
+                        "path":  ".live2d/source/eri_call_bust_guide.png",
+                        "bytes":  609834,
+                        "sha256":  "b77d3033a9a6c86323b3d3417b338f197146c343493034e6a433e9f21bbf8f2e",
+                        "folder":  ".live2d/source"
+                    },
+                    {
+                        "path":  ".live2d/source/eri_call_bust_template.psd",
+                        "bytes":  1898928,
+                        "sha256":  "b85f81a347f1fe493eae60c14c0b5a6889e3058d8ada40ac3d17138c85ae3a62",
+                        "folder":  ".live2d/source"
+                    },
+                    {
+                        "path":  ".live2d/source/eri_call_face_guide.png",
+                        "bytes":  210784,
+                        "sha256":  "8b20aa7407c7cb9d6038dde941bfdc04520fe3008a3da82b4b77925c6d03a4bd",
+                        "folder":  ".live2d/source"
+                    },
+                    {
+                        "path":  ".live2d/source/eri_call_halfbody_guide.png",
+                        "bytes":  1477388,
+                        "sha256":  "634b3dd75e89077af2c6341ece4b4af33c877a46f5469a7219a8c69496473c18",
+                        "folder":  ".live2d/source"
+                    },
+                    {
+                        "path":  ".live2d/source/eri_call_reference.png",
+                        "bytes":  1783080,
+                        "sha256":  "531833d97fa8572a04b7855ae49f65c1e424390bf8cbfc7169a6e3b62966b341",
+                        "folder":  ".live2d/source"
+                    },
+                    {
+                        "path":  ".live2d/source/eri_call_rgb.psd",
+                        "bytes":  2944216,
+                        "sha256":  "32f6eb220ef4bcbe5b420b3f48edce7f77c69fe71286c8c6d31dd40cf51098d4",
+                        "folder":  ".live2d/source"
+                    },
+                    {
+                        "path":  ".live2d/source/eri_call_single.psd",
+                        "bytes":  1601264,
+                        "sha256":  "7f198ac1013550304da333551962272383a88d86eb55276f08ef24b98f5dfe69",
+                        "folder":  ".live2d/source"
+                    }
+                ]
+}
