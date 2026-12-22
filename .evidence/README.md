@@ -20,7 +20,7 @@
 
 | 日期 | 工单 | 状态 | 关联提交 |
 |---|---|---|---|
-| 2026-12-22 | [2026-12-22-course-gap-fill.md](2026-12-22-course-gap-fill.md) 按课程标准补齐缺失的工程材料 | 方案、变更、测试已记录；**Human Review / Final Verdict 待本人确认签字** | 见工单（提交后填入） |
+| 2026-12-22 | [2026-12-22-course-gap-fill.md](2026-12-22-course-gap-fill.md) 按课程标准补齐缺失的工程材料 | 方案、变更、测试已记录；**Human Review / Final Verdict 待本人确认签字** | `7d4ce5a`、`5a1c4a5`、`8490b1c` 及本工单提交 |
 | — | [task-template.md](task-template.md) 空白模板 | — | — |
 
 ## 还建议补录的真实历史任务（请本人补 Human Review / Final Verdict）
