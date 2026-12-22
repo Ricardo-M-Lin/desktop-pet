@@ -4,7 +4,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const os = require("node:os");
 const http = require("node:http");
-const { execFile, spawn } = require("node:child_process");
+const { execFile } = require("node:child_process");
 
 const {
   app,
@@ -21,6 +21,8 @@ const {
   safeStorage,
   net,
 } = require("electron");
+const children = require("./lib/children.cjs");
+const { CALL_SERVER_PORT, ensureCallServer } = require("./lib/call-service.cjs");
 
 const {
   ApiError,
@@ -33,6 +35,7 @@ const {
   streamChat,
 } = require("./lib/api.cjs");
 const tts = require("./lib/tts.cjs");
+const shihaiMaintenance = require("./lib/shihai-maintenance.cjs");
 
 const APP_ROOT = __dirname;
 const ASSET_ROOT = path.join(APP_ROOT, "..", "assets");
@@ -46,6 +49,7 @@ const smokeMode = argv.includes("--smoke");
 const smokeInputMode = argv.includes("--smoke-input");
 const smokeSettingsMode = argv.includes("--smoke-settings");
 const testMode = Boolean(shotMode || smokeMode || smokeInputMode || smokeSettingsMode);
+const demoMode = process.env.ERI_DEMO_MODE === "1";
 
 // 身份由桌宠主进程设置
 // 让回复可以直接朗读，不需要用户再点一下窗口
@@ -57,6 +61,10 @@ if (customUserData) {
     fs.mkdirSync(userDataPath, { recursive: true });
   } catch {}
   app.setPath("userData", userDataPath);
+} else if (process.env.ERI_PORTABLE === "1") {
+  try {
+    fs.mkdirSync(app.getPath("userData"), { recursive: true });
+  } catch {}
 } else {
   const userDataPath = path.join(app.getPath("appData"), "EriDesktopChat");
   try {
@@ -400,6 +408,7 @@ async function placeWindow({ force = false } = {}) {
 /* ------------------------------------------------------------------ */
 
 function createWindow() {
+  ensureShihaiDir();
   const { width, height } = chooseInitialSize();
   mainWindow = new BrowserWindow({
     width,
@@ -469,14 +478,18 @@ function createWindow() {
     ? { demo: shotMode }
     : process.env.ERI_START_PANEL
       ? { panel: process.env.ERI_START_PANEL, ...(process.env.ERI_START_GAME ? { game: process.env.ERI_START_GAME } : {}), ...(process.env.ERI_START_RULES ? { rules: '1' } : {}), ...(process.env.ERI_START_AUTO ? { auto: '1' } : {}) }
+      : demoMode
+        ? { demo: "chat" }
       : undefined;
   mainWindow.loadFile(path.join(APP_ROOT, "..", "src", "chat", "index.html"), query ? { query } : undefined);
 
     
-  // fallback show
+  // Only recover a missed first show, never reopen a chat tucked away by the house.
+  let shownOnce = false;
+  mainWindow.once("show", () => { shownOnce = true; });
   setTimeout(() => {
     try {
-      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+      if (!shownOnce && mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
         mainWindow.show();
         mainWindow.focus();
       }
@@ -540,7 +553,8 @@ function createWindow() {
   });
 
   mainWindow.on("close", (event) => {
-    if (isQuitting) return;
+    // app.__eriQuitting 由主进程 before-quit 设置：从任何入口退出都要真正关窗
+    if (isQuitting || app.__eriQuitting) return;
     event.preventDefault();
     mainWindow.hide();
     if (!settings.hideHintShown) {
@@ -626,7 +640,9 @@ function registerShortcuts() {
 
 function quitApp() {
   isQuitting = true;
-  tts.stopAll();
+  try { tts.stopAll(); } catch {}
+  // 把本进程拉起的后台服务（语音 / 呼叫服务）连同子进程一起结束
+  try { children.killAll(); } catch {}
   app.quit();
 }
 
@@ -644,70 +660,35 @@ function abortAllRequests() {
 /* 视频通话窗口                                                        */
 /* ------------------------------------------------------------------ */
 
-const CALL_SERVER_PORT = 8890;
-const CALL_DIR = process.env.ERI_CALL_DIR || "C:\\Users\\linjunxin\\Documents\\GPT-SoVITS";
 let callWindow = null;
 let callWatchdog = null;
 
-function pingCallServer() {
+function postCallStop() {
+  // /stop is idempotent. Also send it when the window is closed through the
+  // titlebar or app shutdown so the Python worker cannot keep the mic open.
   return new Promise((resolve) => {
-    const req = http.get(
-      { host: "127.0.0.1", port: CALL_SERVER_PORT, path: "/health", timeout: 800 },
-      (res) => { res.resume(); resolve(res.statusCode === 200); },
-    );
-    req.on("error", () => resolve(false));
-    req.on("timeout", () => { req.destroy(); resolve(false); });
+    let settled = false;
+    const done = (value) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+    try {
+      const req = http.request(
+        { host: "127.0.0.1", port: CALL_SERVER_PORT, path: "/stop", method: "POST", timeout: 900 },
+        (res) => { res.resume(); res.on("end", () => done(true)); res.on("error", () => done(false)); },
+      );
+      req.on("error", () => done(false));
+      req.on("timeout", () => { req.destroy(); done(false); });
+      req.end();
+    } catch {
+      done(false);
+    }
   });
-}
-
-function pingTts() {
-  return new Promise((resolve) => {
-    const req = http.get(
-      { host: "127.0.0.1", port: 9880, path: "/docs", timeout: 1200 },
-      (res) => { res.resume(); resolve(res.statusCode === 200); },
-    );
-    req.on("error", () => resolve(false));
-    req.on("timeout", () => { req.destroy(); resolve(false); });
-  });
-}
-
-async function ensureTts() {
-  if (await pingTts()) return true;
-  const pyw = path.join(CALL_DIR, ".venv", "Scripts", "pythonw.exe");
-  const script = path.join(CALL_DIR, "svc_tts.pyw");
-  if (!fs.existsSync(pyw) || !fs.existsSync(script)) return false;
-  try {
-    const child = spawn(pyw, [script], {
-      cwd: CALL_DIR, detached: true, stdio: "ignore", windowsHide: true,
-    });
-    child.unref();
-  } catch { return false; }
-  for (let i = 0; i < 60; i += 1) {
-    await new Promise((r) => setTimeout(r, 1000));
-    if (await pingTts()) return true;
-  }
-  return false;
-}
-
-async function ensureCallServer() {
-  if (await pingCallServer()) return true;
-  const python = path.join(CALL_DIR, ".venv", "Scripts", "python.exe");
-  const script = path.join(CALL_DIR, "call_server.py");
-  if (!fs.existsSync(python) || !fs.existsSync(script)) return false;
-  try {
-    const child = spawn(python, [script], {
-      cwd: CALL_DIR, detached: true, stdio: "ignore", windowsHide: true,
-    });
-    child.unref();
-  } catch { return false; }
-  for (let i = 0; i < 60; i += 1) {
-    await new Promise((r) => setTimeout(r, 500));
-    if (await pingCallServer()) return true;
-  }
-  return false;
 }
 
 function openCallWindow() {
+  ensureCallServer().catch(() => {});
   if (callWindow && !callWindow.isDestroyed()) {
     callWindow.show();
     callWindow.focus();
@@ -722,8 +703,10 @@ function openCallWindow() {
     backgroundColor: "#120b10",
     show: false,
     resizable: true,
+    fullscreenable: true,
     autoHideMenuBar: true,
     webPreferences: {
+      preload: path.join(APP_ROOT, "call-preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -731,26 +714,65 @@ function openCallWindow() {
     },
   });
   callWindow.setMenu(null);
-  callWindow.loadFile(path.join(APP_ROOT, "..", "src", "chat", "call.html"));
-  ensureTts().catch(() => {});
+
+  // 摄像头权限只给通话窗：request handler 负责弹窗授权，check handler 负责
+  // navigator.permissions/部分媒体路径的同步检查。两个都装上，否则个别
+  // Windows + Electron 组合会在 getUserMedia 处直接 NotAllowedError。
+  const callSession = callWindow.webContents.session;
+  const isCallContents = (webContents) =>
+    Boolean(callWindow && !callWindow.isDestroyed() && webContents === callWindow.webContents);
+
+  callSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
+    if (!isCallContents(webContents)) return callback(false);
+    if (permission !== "media") return callback(false);
+    const mediaTypes = (details && details.mediaTypes) || [];
+    callback(mediaTypes.length === 0 || mediaTypes.includes("video"));
+  });
+  callSession.setPermissionCheckHandler((webContents, permission) => {
+    if (!isCallContents(webContents)) return false;
+    return permission === "media";
+  });
+
+  callWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  callWindow.webContents.on("will-navigate", (event) => event.preventDefault());
+
+  callWindow.loadFile(path.join(APP_ROOT, "..", "src", "chat", "call.html"), {
+    query: demoMode ? { demo: "1" } : undefined,
+  });
   callWindow.once("ready-to-show", () => {
     callWindow.show();
     callWindow.focus();
   });
+  callWindow.on("enter-full-screen", () => {
+    if (!callWindow.isDestroyed()) {
+      callWindow.webContents.send("call:fullscreen-changed", true);
+    }
+  });
+  callWindow.on("leave-full-screen", () => {
+    if (!callWindow.isDestroyed()) {
+      callWindow.webContents.send("call:fullscreen-changed", false);
+    }
+  });
   callWindow.on("closed", () => {
+    if (!demoMode) postCallStop().catch(() => {});
     callWindow = undefined;
     if (callWatchdog) {
       clearInterval(callWatchdog);
       callWatchdog = undefined;
     }
+    // 共享 session 的权限回调必须撤掉，避免离开通话窗后仍然放行 media
+    try {
+      callSession.setPermissionRequestHandler(null);
+    } catch {}
+    try {
+      callSession.setPermissionCheckHandler(null);
+    } catch {}
   });
-  if (callWatchdog) clearInterval(callWatchdog);
-  callWatchdog = setInterval(async () => {
-    if (!callWindow || callWindow.isDestroyed()) return;
-    if (!(await pingCallServer())) ensureCallServer().catch(() => {});
-  }, 20000);
-  ensureTts().catch(() => {});
-  ensureCallServer().catch(() => {});
+  if (!demoMode) {
+    callWatchdog = setInterval(() => {
+      ensureCallServer().catch(() => {});
+    }, 20000);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -774,8 +796,14 @@ const SHIHAI_DIR =
   (fs.existsSync(LEGACY_SHIHAI) ? LEGACY_SHIHAI : path.join(app.getPath("userData"), "识海"));
 const SHIHAI_FILES = ["self.md", "owner.md", "timeline.md", "canon.md"];
 
+let shihaiBootstrapped = false;
+
 function ensureShihaiDir() {
   try { fs.mkdirSync(SHIHAI_DIR, { recursive: true }); } catch {}
+  if (shihaiBootstrapped) return;
+  shihaiBootstrapped = true;
+  // 首次进入时：把规则写进识海，并按「一周小清 / 一月大清」检查要不要整理
+  try { shihaiMaintenance.maybeRun(SHIHAI_DIR); } catch {}
 }
 
 function readShihai(name) {
@@ -795,15 +823,15 @@ function readShihaiJson(name) {
   }
 }
 
-function buildShihaiCore(limit = 1700) {
+function buildShihaiCore(limit = 2600) {
   const parts = [];
   const titles = { "self.md": "自我", "owner.md": "主人", "timeline.md": "时间线", "canon.md": "语气" };
-  const caps = { "self.md": 620, "owner.md": 360, "timeline.md": 480, "canon.md": 280 };
+  const caps = { "self.md": 900, "owner.md": 540, "timeline.md": 720, "canon.md": 400 };
   for (const name of SHIHAI_FILES) {
     const text = readShihai(name);
     if (text) parts.push(`【${titles[name]}】\n${text.slice(0, caps[name])}`);
   }
-  const facts = readShihaiJson("facts.json").slice(-8);
+  const facts = readShihaiJson("facts.json").slice(-16);
   if (facts.length) {
     const lines = facts
       .map((f) => String(f?.content || "").trim())
@@ -813,7 +841,7 @@ function buildShihaiCore(limit = 1700) {
   }
   const loops = readShihaiJson("open_loops.json")
     .filter((x) => x?.status === "open")
-    .slice(-5);
+    .slice(-8);
   if (loops.length) {
     const lines = loops.map((x) => `- ${String(x.content || "").slice(0, 120)}`).filter((l) => l.length > 2);
     if (lines.length) parts.push("【未完成】\n" + lines.join("\n"));
@@ -833,7 +861,8 @@ function rememberShihai(content, source = "对话") {
     if (facts.some((f) => String(f?.content || "").replace(/\s+/g, "").includes(norm))) return false;
     facts.push({ content: text, created: new Date().toISOString().slice(0, 16).replace("T", " "), source, confidence: 0.75 });
     fs.mkdirSync(SHIHAI_DIR, { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(facts.slice(-300), null, 2), "utf8");
+    const keep = shihaiMaintenance.CONFIG.factsKeep;
+    fs.writeFileSync(file, JSON.stringify(facts.slice(-keep), null, 2), "utf8");
     return true;
   } catch {
     return false;
@@ -859,9 +888,36 @@ ipcMain.handle("shihai:list", () => {
       self: readShihai("self.md"),
       owner: readShihai("owner.md"),
       canon: readShihai("canon.md"),
+      // 让使用者能看到整理规则与当前规模
+      rules: readShihai("rules.md"),
+      stats: shihaiMaintenance.stats(SHIHAI_DIR),
     };
   } catch {
     return { facts: [], loops: [], timeline: "", self: "", owner: "", canon: "" };
+  }
+});
+
+ipcMain.handle("shihai:maintain", (_event, payload) => {
+  try {
+    ensureShihaiDir();
+    const kind = String(payload?.kind || "weekly") === "monthly" ? "monthly" : "weekly";
+    const report =
+      kind === "monthly"
+        ? shihaiMaintenance.runMonthly(SHIHAI_DIR)
+        : shihaiMaintenance.runWeekly(SHIHAI_DIR);
+    return { ok: true, report, stats: shihaiMaintenance.stats(SHIHAI_DIR) };
+  } catch (error) {
+    return { ok: false, error: String(error && error.message ? error.message : error) };
+  }
+});
+
+ipcMain.handle("shihai:clear", () => {
+  try {
+    ensureShihaiDir();
+    const result = shihaiMaintenance.clearAll(SHIHAI_DIR);
+    return { ...result, stats: shihaiMaintenance.stats(SHIHAI_DIR) };
+  } catch (error) {
+    return { ok: false, error: String(error && error.message ? error.message : error) };
   }
 });
 
@@ -885,10 +941,28 @@ ipcMain.handle("shihai:delete", (_event, payload) => {
   }
 });
 
+function demoReply(messages) {
+  const user = [...(Array.isArray(messages) ? messages : [])]
+    .reverse()
+    .find((message) => message?.role === "user")?.content || "";
+  if (/视频|通话|摄像头/.test(user)) return "我已经准备好视频通话演示了。现在可以展示角色、分层动画和通话界面。";
+  if (/动作|走路|行走|待机/.test(user)) return "我会继续在桌面上待机和行走。右键我可以切换待机、恢复行走或打开通话。";
+  if (/记忆|识海/.test(user)) return "我会把演示中的重要内容保存到本机识海里，便携目录也能继续使用。";
+  return "嗯，我在这里。现在是演示模式，桌宠、动作、对话、记忆和视频通话界面都可以继续体验。";
+}
+
 ipcMain.on("chat:start", (event, payload) => {
   const requestId = String(payload?.requestId || "");
   const api = resolveApi();
   if (!requestId) return;
+  if (!api.configured && demoMode) {
+    const content = demoReply(payload?.messages);
+    if (!event.sender.isDestroyed()) {
+      event.sender.send("chat:delta", { requestId, delta: content });
+      event.sender.send("chat:done", { requestId, content, model: "演示模式", aborted: false });
+    }
+    return;
+  }
   if (!api.configured) {
     sendToRenderer("chat:error", {
       requestId,
@@ -1133,6 +1207,34 @@ ipcMain.handle("call:open", () => {
   return { ok: true };
 });
 
+ipcMain.handle("call:toggle-fullscreen", (event) => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  if (!window || window.isDestroyed()) return false;
+  const active = !window.isFullScreen();
+  window.setFullScreen(active);
+  // 不在这里提前通知：enter-full-screen / leave-full-screen 会发真实状态
+  return active;
+});
+
+ipcMain.handle("call:exit-fullscreen", (event) => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  if (!window || window.isDestroyed()) return false;
+  window.setFullScreen(false);
+  return false;
+});
+
+ipcMain.handle("call:close", (event) => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  if (!window || window.isDestroyed()) return false;
+  window.close();
+  return true;
+});
+
+ipcMain.handle("call:is-fullscreen", (event) => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  return Boolean(window && !window.isDestroyed() && window.isFullScreen());
+});
+
 ipcMain.on("window:hide", () => {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide();
 });
@@ -1155,7 +1257,7 @@ function localPayload() {
   return {
     root: settings.localRoot,
     url: settings.localUrl,
-    refPath: path.join(ASSET_ROOT, settings.localRef),
+    refPath: tts.localReference(ASSET_ROOT, settings),
     promptText: settings.localPromptText,
     promptLang: settings.localPromptLang,
   };
@@ -1167,7 +1269,7 @@ ipcMain.handle("tts:status", async () => {
     alive,
     url: settings.localUrl,
     root: settings.localRoot,
-    refPath: path.join(ASSET_ROOT, settings.localRef),
+    refPath: tts.localReference(ASSET_ROOT, settings),
   };
 });
 

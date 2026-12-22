@@ -1,0 +1,606 @@
+{
+  "type": "layered-rig",
+  "version": 2,
+  "model": "Erii_Call_Fullbody",
+  "canvas": {
+    "width": 768,
+    "height": 768
+  },
+  "source": "candidate_20261121_seethrough_output.psd",
+  "requiredRoles": [
+    "face",
+    "bottomwear"
+  ],
+  "headPivot": [
+    0.5013,
+    0.1706
+  ],
+  "look": {
+    "headX": 0.55,
+    "headY": 0.4,
+    "headRot": 0.6,
+    "eyeX": 0,
+    "eyeY": 0,
+    "smoothing": 10
+  },
+  "features": {
+    "blink": false,
+    "eyeFollow": false,
+    "mouthOpen": true,
+    "note": "眼睛已预合成为 10_face_with_eyes.png；六个眼部叠加层 disabled；仍无独立眼皮/眼球拆分，眨眼与眼动关闭。"
+  },
+  "eyes": {
+    "right": {
+      "pivot": [
+        0.4746,
+        0.1198
+      ],
+      "bbox": [
+        353,
+        84,
+        376,
+        100
+      ],
+      "lid": {
+        "left": 0.4596,
+        "top": 0.1094,
+        "width": 0.0299,
+        "height": 0.013
+      }
+    },
+    "left": {
+      "pivot": [
+        0.5267,
+        0.1204
+      ],
+      "bbox": [
+        394,
+        84,
+        415,
+        101
+      ],
+      "lid": {
+        "left": 0.513,
+        "top": 0.1094,
+        "width": 0.0273,
+        "height": 0.0143
+      }
+    }
+  },
+  "mouth": {
+    "bbox": [
+      381,
+      114,
+      389,
+      116
+    ],
+    "pivot": [
+      0.5013,
+      0.1497
+    ],
+    "open": {
+      "left": 0.5,
+      "top": 0.1471,
+      "width": 0.0208,
+      "height": 0.0182
+    },
+    "openImage": "mouth_open.png"
+  },
+  "groups": {
+    "body": [
+      "legwear",
+      "footwear",
+      "bottomwear",
+      "neck",
+      "topwear"
+    ],
+    "head": [
+      "eyebrow-l",
+      "face",
+      "nose",
+      "eyebrow-r",
+      "ears-l",
+      "ears-r"
+    ],
+    "hair": [
+      "back-hair",
+      "front-hair"
+    ],
+    "eyes": [
+      "eyewhite-r",
+      "eyewhite-l",
+      "eyelash-l",
+      "eyelash-r",
+      "irides-r",
+      "irides-l"
+    ],
+    "mouth": [
+      "mouth"
+    ],
+    "accessory": [
+      "handwear-l",
+      "handwear-r",
+      "headwear"
+    ]
+  },
+  "layers": [
+    {
+      "id": "back-hair",
+      "file": "01_back_hair.png",
+      "sourceName": "back hair",
+      "role": "back_hair",
+      "category": "hair",
+      "group": "body",
+      "z": 10,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bbox": [
+        97,
+        1,
+        672,
+        577
+      ]
+    },
+    {
+      "id": "legwear",
+      "file": "02_legwear.png",
+      "sourceName": "legwear",
+      "role": "legwear",
+      "category": "body",
+      "group": "body",
+      "z": 20,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bbox": [
+        331,
+        415,
+        436,
+        662
+      ]
+    },
+    {
+      "id": "handwear-l",
+      "file": "03_handwear_l.png",
+      "sourceName": "handwear-l",
+      "role": "handwear_left",
+      "category": "accessory",
+      "group": "body",
+      "z": 30,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bbox": [
+        412,
+        152,
+        596,
+        602
+      ]
+    },
+    {
+      "id": "handwear-r",
+      "file": "04_handwear_r.png",
+      "sourceName": "handwear-r",
+      "role": "handwear_right",
+      "category": "accessory",
+      "group": "body",
+      "z": 40,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bbox": [
+        171,
+        152,
+        357,
+        602
+      ]
+    },
+    {
+      "id": "footwear",
+      "file": "05_footwear.png",
+      "sourceName": "footwear",
+      "role": "footwear",
+      "category": "body",
+      "group": "body",
+      "z": 50,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bbox": [
+        350,
+        659,
+        417,
+        765
+      ]
+    },
+    {
+      "id": "bottomwear",
+      "file": "06_bottomwear.png",
+      "sourceName": "bottomwear",
+      "role": "bottomwear",
+      "category": "body",
+      "group": "body",
+      "z": 60,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bbox": [
+        207,
+        246,
+        558,
+        712
+      ]
+    },
+    {
+      "id": "neck",
+      "file": "07_neck.png",
+      "sourceName": "neck",
+      "role": "neck",
+      "category": "body",
+      "group": "body",
+      "z": 70,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bbox": [
+        369,
+        100,
+        399,
+        146
+      ]
+    },
+    {
+      "id": "topwear",
+      "file": "08_topwear.png",
+      "sourceName": "topwear",
+      "role": "topwear",
+      "category": "body",
+      "group": "body",
+      "z": 80,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bbox": [
+        337,
+        129,
+        432,
+        249
+      ]
+    },
+    {
+      "id": "eyebrow-l",
+      "file": "09_eyebrow_l.png",
+      "sourceName": "eyebrow-l",
+      "role": "eyebrow",
+      "category": "head",
+      "group": "head",
+      "z": 90,
+      "pivot": [
+        0.5013,
+        0.1706
+      ],
+      "bbox": [
+        394,
+        75,
+        410,
+        78
+      ]
+    },
+    {
+      "id": "face",
+      "file": "10_face_with_eyes.png",
+      "sourceName": "face",
+      "role": "face",
+      "category": "head",
+      "group": "head",
+      "z": 100,
+      "pivot": [
+        0.5013,
+        0.1706
+      ],
+      "bbox": [
+        350,
+        33,
+        420,
+        129
+      ],
+      "derivedFrom": [
+        "10_face.png",
+        "13_eyewhite_r.png",
+        "14_eyewhite_l.png",
+        "17_eyelash_l.png",
+        "19_eyelash_r.png",
+        "20_irides_r.png",
+        "21_irides_l.png"
+      ]
+    },
+    {
+      "id": "nose",
+      "file": "11_nose.png",
+      "sourceName": "nose",
+      "role": "nose",
+      "category": "head",
+      "group": "head",
+      "z": 110,
+      "pivot": [
+        0.5013,
+        0.1706
+      ],
+      "bbox": [
+        383,
+        100,
+        386,
+        104
+      ]
+    },
+    {
+      "id": "mouth",
+      "file": "12_mouth.png",
+      "sourceName": "mouth",
+      "role": "mouth",
+      "category": "mouth",
+      "group": "head",
+      "z": 120,
+      "pivot": [
+        0.5013,
+        0.1497
+      ],
+      "bbox": [
+        381,
+        114,
+        389,
+        116
+      ]
+    },
+    {
+      "id": "eyewhite-r",
+      "file": "13_eyewhite_r.png",
+      "sourceName": "eyewhite-r",
+      "role": "eye_right",
+      "category": "eyes",
+      "group": "head",
+      "z": 130,
+      "pivot": [
+        0.4746,
+        0.1198
+      ],
+      "bbox": [
+        358,
+        87,
+        374,
+        100
+      ],
+      "enabled": false,
+      "disabledReason": "merged into 10_face_with_eyes.png; retained for future Live2D split"
+    },
+    {
+      "id": "eyewhite-l",
+      "file": "14_eyewhite_l.png",
+      "sourceName": "eyewhite-l",
+      "role": "eye_left",
+      "category": "eyes",
+      "group": "head",
+      "z": 140,
+      "pivot": [
+        0.5267,
+        0.1204
+      ],
+      "bbox": [
+        395,
+        87,
+        411,
+        101
+      ],
+      "enabled": false,
+      "disabledReason": "merged into 10_face_with_eyes.png; retained for future Live2D split"
+    },
+    {
+      "id": "eyebrow-r",
+      "file": "15_eyebrow_r.png",
+      "sourceName": "eyebrow-r",
+      "role": "eyebrow",
+      "category": "head",
+      "group": "head",
+      "z": 150,
+      "pivot": [
+        0.5013,
+        0.1706
+      ],
+      "bbox": [
+        356,
+        75,
+        375,
+        80
+      ]
+    },
+    {
+      "id": "ears-l",
+      "file": "16_ears_l.png",
+      "sourceName": "ears-l",
+      "role": "ear",
+      "category": "head",
+      "group": "head",
+      "z": 160,
+      "pivot": [
+        0.5013,
+        0.1706
+      ],
+      "bbox": [
+        404,
+        90,
+        425,
+        113
+      ]
+    },
+    {
+      "id": "eyelash-l",
+      "file": "17_eyelash_l.png",
+      "sourceName": "eyelash-l",
+      "role": "eye_left",
+      "category": "eyes",
+      "group": "head",
+      "z": 170,
+      "pivot": [
+        0.5267,
+        0.1204
+      ],
+      "bbox": [
+        394,
+        84,
+        415,
+        99
+      ],
+      "enabled": false,
+      "disabledReason": "merged into 10_face_with_eyes.png; retained for future Live2D split"
+    },
+    {
+      "id": "ears-r",
+      "file": "18_ears_r.png",
+      "sourceName": "ears-r",
+      "role": "ear",
+      "category": "head",
+      "group": "head",
+      "z": 180,
+      "pivot": [
+        0.5013,
+        0.1706
+      ],
+      "bbox": [
+        342,
+        90,
+        363,
+        113
+      ]
+    },
+    {
+      "id": "eyelash-r",
+      "file": "19_eyelash_r.png",
+      "sourceName": "eyelash-r",
+      "role": "eye_right",
+      "category": "eyes",
+      "group": "head",
+      "z": 190,
+      "pivot": [
+        0.4746,
+        0.1198
+      ],
+      "bbox": [
+        353,
+        84,
+        376,
+        100
+      ],
+      "enabled": false,
+      "disabledReason": "merged into 10_face_with_eyes.png; retained for future Live2D split"
+    },
+    {
+      "id": "irides-r",
+      "file": "20_irides_r.png",
+      "sourceName": "irides-r",
+      "role": "eye_right",
+      "category": "eyes",
+      "group": "head",
+      "z": 200,
+      "pivot": [
+        0.4746,
+        0.1198
+      ],
+      "bbox": [
+        362,
+        87,
+        373,
+        99
+      ],
+      "enabled": false,
+      "disabledReason": "merged into 10_face_with_eyes.png; retained for future Live2D split"
+    },
+    {
+      "id": "irides-l",
+      "file": "21_irides_l.png",
+      "sourceName": "irides-l",
+      "role": "eye_left",
+      "category": "eyes",
+      "group": "head",
+      "z": 210,
+      "pivot": [
+        0.5267,
+        0.1204
+      ],
+      "bbox": [
+        396,
+        87,
+        407,
+        99
+      ],
+      "enabled": false,
+      "disabledReason": "merged into 10_face_with_eyes.png; retained for future Live2D split"
+    },
+    {
+      "id": "headwear",
+      "file": "22_headwear.png",
+      "sourceName": "headwear",
+      "role": "headwear",
+      "category": "accessory",
+      "group": "head",
+      "z": 220,
+      "pivot": [
+        0.5013,
+        0.1706
+      ],
+      "bbox": [
+        329,
+        59,
+        438,
+        86
+      ]
+    },
+    {
+      "id": "front-hair",
+      "file": "23_front_hair.png",
+      "sourceName": "front hair",
+      "role": "front_hair",
+      "category": "hair",
+      "group": "head",
+      "z": 230,
+      "pivot": [
+        0.5013,
+        0.1706
+      ],
+      "bbox": [
+        335,
+        24,
+        432,
+        161
+      ]
+    }
+  ],
+  "notes": [
+    "源 PSD 为 see-through 分解，face 层包含完整眼睛；eye 相关 PNG 是叠加层。",
+    "多个图层存在重复/重叠像素，合成顺序必须严格按 PSD 的 bottom-to-top 顺序（z 10..230）。",
+    "本 rig 仅使用 PNG，不包含 model3.json / .moc3；原生 Cubism 导出仍需手动完成。"
+  ],
+  "runtime": {
+    "mode": "layered",
+    "nativeModelUrl": null,
+    "parameters": [
+      "ParamAngleX",
+      "ParamAngleY",
+      "ParamAngleZ",
+      "ParamEyeBallX",
+      "ParamEyeBallY",
+      "ParamEyeLOpen",
+      "ParamEyeROpen",
+      "ParamMouthOpenY",
+      "ParamBreath"
+    ]
+  }
+}

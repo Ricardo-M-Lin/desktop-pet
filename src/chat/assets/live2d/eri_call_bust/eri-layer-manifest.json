@@ -1,0 +1,50 @@
+{
+  "type": "layered-rig",
+  "version": 2,
+  "model": "Erii_Call_Bust",
+  "canvas": { "width": 846, "height": 580 },
+  "source": "eri_call_bust_standard.psd",
+  "headPivot": [0.5, 0.5172],
+  "look": {
+    "headX": 0.3,
+    "headY": 0.2,
+    "headRot": 0.8,
+    "eyeX": 0.5,
+    "eyeY": 0.35,
+    "smoothing": 10
+  },
+  "eyes": {
+    "left": { "lid": { "left": 0.4208, "top": 0.2672, "width": 0.0721, "height": 0.042 } },
+    "right": { "lid": { "left": 0.5095, "top": 0.2672, "width": 0.0721, "height": 0.042 } }
+  },
+  "mouth": {
+    "open": { "left": 0.5, "top": 0.3655, "width": 0.03546, "height": 0.03448 }
+  },
+  "layers": [
+    { "id": "body", "file": "01_BODY_BASE.png", "role": "body", "z": 10, "group": "body" },
+    { "id": "back-hair", "file": "02_BACK_HAIR.png", "role": "back_hair", "z": 20, "group": "body" },
+    { "id": "face", "file": "03_FACE_BASE_clean.png", "role": "face", "z": 30, "group": "head", "pivot": [0.5, 0.5172] },
+    { "id": "front-hair", "file": "04_FRONT_HAIR.png", "role": "front_hair", "z": 40, "group": "head" },
+    { "id": "eye-left", "file": "05_EYE_LEFT_clean.png", "role": "eye_left", "z": 50, "group": "head", "pivot": [0.4563, 0.3034] },
+    { "id": "eye-right", "file": "05_EYE_RIGHT_clean.png", "role": "eye_right", "z": 50, "group": "head", "pivot": [0.5449, 0.3034] },
+    { "id": "mouth", "file": "06_MOUTH_clean.png", "role": "mouth", "z": 60, "group": "head", "pivot": [0.5, 0.381] },
+    { "id": "bow-left", "file": "07_BOW_LEFT.png", "role": "accessory", "z": 70, "group": "head" },
+    { "id": "bow-right", "file": "07_BOW_RIGHT.png", "role": "accessory", "z": 70, "group": "head" },
+    { "id": "sleeves", "file": "08_SLEEVES_clean.png", "role": "sleeves", "z": 80, "group": "body" }
+  ],
+  "runtime": {
+    "mode": "layered",
+    "nativeModelUrl": "eri://asset/eri_call_bust/model3.json",
+    "parameters": [
+      "ParamAngleX",
+      "ParamAngleY",
+      "ParamAngleZ",
+      "ParamEyeBallX",
+      "ParamEyeBallY",
+      "ParamEyeLOpen",
+      "ParamEyeROpen",
+      "ParamMouthOpenY",
+      "ParamBreath"
+    ]
+  }
+}

@@ -13,6 +13,7 @@ const net = require("node:net");
 const http = require("node:http");
 const crypto = require("node:crypto");
 const { execFile, spawn } = require("node:child_process");
+const children = require("./children.cjs");
 
 const VOICES = [
   {
@@ -155,6 +156,15 @@ function toDataUrl(file, mime) {
 /* 本机 GPT-SoVITS                                                     */
 /* ------------------------------------------------------------------ */
 
+// Some desktop builds keep the original erii reference only in the voice workspace.
+function localReference(assetDir, settings) {
+  const file = path.join(assetDir, settings.localRef);
+  if (fs.existsSync(file) || settings.localRef !== "ref-erii.wav" || !settings.localRoot) return file;
+  const legacy = path.join(settings.localRoot, "..", "绘梨衣对话", "assets", "ref-erii.wav");
+  const trained = path.join(settings.localRoot, "tmp-short", "02_2.wav");
+  return [legacy, trained].find(p => fs.existsSync(p)) || file;
+}
+
 function localPaths(root) {
   const base = String(root || "").trim();
   if (!base) return null;
@@ -241,6 +251,8 @@ async function ensureLocalRunning({ root, url, onLog }) {
        "-c", "GPT_SoVITS/configs/tts_infer.yaml"],
       { cwd: paths.repo, windowsHide: true, detached: true, stdio: "ignore" },
     );
+    // 登记下来，桌宠退出时连它一起收掉，避免后台残留 python 进程
+    children.track(child);
     child.unref();
     const deadline = Date.now() + 180000;
     while (Date.now() < deadline) {
@@ -257,7 +269,7 @@ async function ensureLocalRunning({ root, url, onLog }) {
   }
 }
 
-async function synthesizeLocal({ text, url, root, refPath, promptText, promptLang, speed, onLog }) {
+async function synthesizeLocal({ text, url, root, refPath, promptText, promptLang, speed, onLog, eriiCall }) {
   await ensureLocalRunning({ root, url, onLog });
   const body = prepare(text).slice(0, MAX_CHARS);
   if (!body) return { ok: false, error: "没有可朗读的文字。" };
@@ -275,6 +287,7 @@ async function synthesizeLocal({ text, url, root, refPath, promptText, promptLan
     media_type: "wav",
     streaming_mode: false,
     speed_factor: Number(speed) || 1,
+    ...(eriiCall ? { temperature: 0.7, top_k: 15, top_p: 0.9, repetition_penalty: 1.3, seed: 20261114 } : {}),
   };
   const buffer = await requestJson(`${url}/tts`, payload, 120000);
   const key = cacheKey(".wav", `${url}|${refPath}|${body}|${speed}`);
@@ -350,6 +363,7 @@ async function synthesize({ text, voiceId, rate, local, onLog }) {
       refPath: local?.refPath,
       promptText: local?.promptText,
       promptLang: local?.promptLang,
+      eriiCall: local?.eriiCall,
       speed: 1 + normalizeRate(rate) / 100,
       onLog,
     });
@@ -367,10 +381,12 @@ function stopAll() {
 }
 
 module.exports = {
+  stopLocalServer: () => require("./children.cjs").killAll(),
   VOICES,
   LOCAL_VOICE,
   DEFAULT_VOICE,
   localPaths,
+  localReference,
   localAlive,
   startLocal: ensureLocalRunning,
   synthesize,

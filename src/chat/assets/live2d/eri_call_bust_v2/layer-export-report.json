@@ -1,0 +1,421 @@
+{
+  "source": "C:\\Users\\linjunxin\\Documents\\ChatGPT\\绘梨衣桌宠\\.live2d\\source\\seethrough\\candidate_20261122_halfbody_1280.psd",
+  "psd": {
+    "width": 1280,
+    "height": 1280,
+    "layers": 21
+  },
+  "transform": {
+    "scale": 0.8525345622119815,
+    "dx": -126.81105990783408,
+    "dy": -199.19815668202764,
+    "targetFace": [
+      331,
+      65,
+      516,
+      286
+    ],
+    "newFace": [
+      537,
+      321,
+      754,
+      577
+    ],
+    "newFrontHair": [
+      527,
+      236,
+      767,
+      665
+    ],
+    "hairTopMargin": 2
+  },
+  "canvas": [
+    846,
+    580
+  ],
+  "backHair": {
+    "psdBox": [
+      31,
+      273,
+      1248,
+      1052
+    ],
+    "psdAlphaBbox": [
+      32,
+      274,
+      1247,
+      1052
+    ],
+    "psdContentBottom": 1052,
+    "finalCropYRangePsd": [
+      233.7,
+      914.0
+    ],
+    "note": "PSD 矩形填充底边在 final crop 之外；最终 846x580 预览无矩形填充，未做破坏性 keying。"
+  },
+  "eyes": {
+    "left": {
+      "bbox": [
+        352,
+        189,
+        405,
+        227
+      ],
+      "pivot": [
+        0.4474,
+        0.3586
+      ],
+      "lid": {
+        "left": 0.4161,
+        "top": 0.3259,
+        "width": 0.0626,
+        "height": 0.0393
+      }
+    },
+    "right": {
+      "bbox": [
+        445,
+        188,
+        497,
+        227
+      ],
+      "pivot": [
+        0.5567,
+        0.3578
+      ],
+      "lid": {
+        "left": 0.526,
+        "top": 0.3241,
+        "width": 0.0615,
+        "height": 0.0403
+      }
+    }
+  },
+  "mouth": {
+    "bbox": [
+      415,
+      257,
+      438,
+      264
+    ],
+    "pivot": [
+      0.5041,
+      0.4491
+    ],
+    "open": {
+      "left": 0.5041,
+      "top": 0.4397,
+      "width": 0.0355,
+      "height": 0.0345
+    },
+    "openImage": "mouth_open.png"
+  },
+  "groups": {
+    "body": [
+      "neck",
+      "topwear",
+      "bottomwear"
+    ],
+    "head": [
+      "eyebrow-r",
+      "eyebrow-l",
+      "ears-r",
+      "ears-l",
+      "face",
+      "nose"
+    ],
+    "hair": [
+      "back-hair",
+      "front-hair"
+    ],
+    "eyes": [
+      "eyewhite-r",
+      "eyewhite-l",
+      "irides-r",
+      "eyelash-r",
+      "irides-l",
+      "eyelash-l"
+    ],
+    "mouth": [
+      "mouth"
+    ],
+    "accessory": [
+      "handwear-l",
+      "handwear-r",
+      "headwear"
+    ]
+  },
+  "layers": [
+    {
+      "index": 1,
+      "name": "back hair",
+      "file": "01_back_hair.png",
+      "box": [
+        0,
+        34,
+        846,
+        580
+      ],
+      "z": 10
+    },
+    {
+      "index": 2,
+      "name": "handwear-l",
+      "file": "02_handwear_l.png",
+      "box": [
+        489,
+        345,
+        644,
+        580
+      ],
+      "z": 20
+    },
+    {
+      "index": 3,
+      "name": "handwear-r",
+      "file": "03_handwear_r.png",
+      "box": [
+        209,
+        344,
+        361,
+        580
+      ],
+      "z": 30
+    },
+    {
+      "index": 4,
+      "name": "neck",
+      "file": "04_neck.png",
+      "box": [
+        399,
+        243,
+        453,
+        340
+      ],
+      "z": 40
+    },
+    {
+      "index": 5,
+      "name": "headwear",
+      "file": "05_headwear.png",
+      "box": [
+        303,
+        132,
+        547,
+        173
+      ],
+      "z": 50
+    },
+    {
+      "index": 6,
+      "name": "topwear",
+      "file": "06_topwear.png",
+      "box": [
+        312,
+        290,
+        537,
+        579
+      ],
+      "z": 60
+    },
+    {
+      "index": 7,
+      "name": "eyebrow-r",
+      "file": "07_eyebrow_r.png",
+      "box": [
+        362,
+        169,
+        405,
+        179
+      ],
+      "z": 205
+    },
+    {
+      "index": 8,
+      "name": "eyebrow-l",
+      "file": "08_eyebrow_l.png",
+      "box": [
+        447,
+        169,
+        490,
+        179
+      ],
+      "z": 206
+    },
+    {
+      "index": 9,
+      "name": "ears-r",
+      "file": "09_ears_r.png",
+      "box": [
+        329,
+        209,
+        373,
+        258
+      ],
+      "z": 90
+    },
+    {
+      "index": 10,
+      "name": "bottomwear",
+      "file": "10_bottomwear.png",
+      "box": [
+        325,
+        500,
+        525,
+        580
+      ],
+      "z": 100
+    },
+    {
+      "index": 11,
+      "name": "ears-l",
+      "file": "11_ears_l.png",
+      "box": [
+        476,
+        209,
+        518,
+        257
+      ],
+      "z": 110
+    },
+    {
+      "index": 12,
+      "name": "face",
+      "file": "12_face.png",
+      "box": [
+        331,
+        75,
+        516,
+        293
+      ],
+      "z": 120
+    },
+    {
+      "index": 13,
+      "name": "nose",
+      "file": "13_nose.png",
+      "box": [
+        424,
+        240,
+        426,
+        241
+      ],
+      "z": 130
+    },
+    {
+      "index": 14,
+      "name": "mouth",
+      "file": "14_mouth_line.png",
+      "box": [
+        417,
+        259,
+        438,
+        262
+      ],
+      "z": 140
+    },
+    {
+      "index": 15,
+      "name": "eyewhite-r",
+      "file": "15_eyewhite_r.png",
+      "box": [
+        363,
+        197,
+        401,
+        227
+      ],
+      "z": 150
+    },
+    {
+      "index": 16,
+      "name": "eyewhite-l",
+      "file": "16_eyewhite_l.png",
+      "box": [
+        449,
+        197,
+        487,
+        227
+      ],
+      "z": 160
+    },
+    {
+      "index": 17,
+      "name": "irides-r",
+      "file": "17_irides_r.png",
+      "box": [
+        372,
+        196,
+        399,
+        224
+      ],
+      "z": 170
+    },
+    {
+      "index": 18,
+      "name": "eyelash-r",
+      "file": "18_eyelash_r.png",
+      "box": [
+        352,
+        189,
+        405,
+        225
+      ],
+      "z": 180
+    },
+    {
+      "index": 19,
+      "name": "irides-l",
+      "file": "19_irides_l.png",
+      "box": [
+        451,
+        195,
+        478,
+        223
+      ],
+      "z": 190
+    },
+    {
+      "index": 20,
+      "name": "eyelash-l",
+      "file": "20_eyelash_l.png",
+      "box": [
+        445,
+        188,
+        497,
+        224
+      ],
+      "z": 200
+    },
+    {
+      "index": 21,
+      "name": "front hair",
+      "file": "21_front_hair.png",
+      "box": [
+        323,
+        2,
+        526,
+        368
+      ],
+      "z": 210
+    }
+  ],
+  "warnings": [
+    "仅 PNG + manifest；未生成 model3.json/.moc3/.cmo3。",
+    "没有修改 v1 eri_call_bust 或 fullbody。",
+    "back hair 未做 color key；若未来改变裁切并看到矩形填充，需要重新审查。"
+  ],
+  "postProcess": {
+    "eyebrowZ": {
+      "eyebrow-r": 205,
+      "eyebrow-l": 206,
+      "face": 120,
+      "frontHair": 210
+    },
+    "mouthLine": {
+      "file": "14_mouth_line.png",
+      "source": "14_mouth.png",
+      "open": "mouth_open.png",
+      "reason": "clear closed line, open overlay covers it"
+    }
+  }
+}

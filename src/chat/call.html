@@ -1,29 +1,42 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-rig="bustV2">
   <head>
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src http://127.0.0.1:8890;"
+      content="default-src 'self'; img-src 'self' data: eri:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src http://127.0.0.1:8890 eri:; object-src 'none'; base-uri 'none';"
     />
+    <meta name="color-scheme" content="dark" />
     <title>绘梨衣 · 视频通话</title>
     <link rel="stylesheet" href="./call.css" />
   </head>
   <body>
-    <div class="stage">
+    <div class="stage" id="stage">
       <div class="glow" id="glow"></div>
-      <div class="room">
-        <video
-          id="avatar"
-          src="../assets/idle.webm"
-          poster="../assets/idle-poster.png"
-          autoplay
-          loop
-          muted
-          playsinline
-          disablepictureinpicture
-        ></video>
-        <div class="mouth" id="mouth"></div>
+
+      <div class="room" id="room">
+        <div class="rig hidden" id="rig" aria-label="绘梨衣半身 V2">
+          <div class="rig-group rig-body" id="rig-body"></div>
+          <div class="rig-group rig-head" id="rig-head">
+            <div class="rig-mouth" id="rig-mouth" aria-hidden="true"></div>
+            <div class="rig-smile" id="rig-smile" aria-hidden="true"></div>
+            <div class="rig-lid" id="rig-lid-left" aria-hidden="true"></div>
+            <div class="rig-lid" id="rig-lid-right" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="character-meta">
+          <span class="badge" id="live2d-badge">正在加载角色…</span>
+        </div>
+      </div>
+
+      <div class="camera-card" id="camera-card">
+        <video class="camera-preview hidden" id="camera-preview" autoplay muted playsinline></video>
+        <div class="camera-placeholder" id="camera-placeholder">
+          <span class="camera-placeholder-title">摄像头未开启</span>
+          <span class="camera-placeholder-hint">点上方「摄像头」或按 C</span>
+        </div>
+        <div class="camera-status" id="camera-label">本机画面</div>
       </div>
 
       <header class="topbar">
@@ -32,7 +45,21 @@
           <span class="name">上杉绘梨衣</span>
           <span class="status" id="status">连接中…</span>
         </div>
-        <button class="hangup" id="hangup" type="button">挂断</button>
+        <div class="top-actions">
+          <select class="action-select" id="action-select" aria-label="让绘梨衣做动作" disabled>
+            <option value="">动作</option>
+            <option value="nod">点头</option>
+            <option value="tilt">歪头</option>
+            <option value="shake">摇头</option>
+            <option value="smile">微笑</option>
+            <option value="lean">凑近一点</option>
+            <option value="bow">低头道别</option>
+          </select>
+          <button class="icon-btn" id="demo-btn" type="button" title="演示口型" hidden>口型预览</button>
+          <button class="icon-btn" id="camera-btn" type="button" title="开启摄像头（C）">摄像头</button>
+          <button class="icon-btn" id="fullscreen-btn" type="button" title="进入全屏（F）">全屏</button>
+          <button class="hangup" id="hangup" type="button">挂断</button>
+        </div>
       </header>
 
       <div class="captions">
@@ -43,13 +70,15 @@
       <div class="startoverlay" id="startoverlay">
         <div class="startcard">
           <div class="starttitle">和绘梨衣通话</div>
-          <div class="startdesc">点开始后才会打开麦克风</div>
+          <div class="startdesc">点开始后会尝试打开摄像头和麦克风</div>
           <button class="startbtn" id="startbtn" type="button">开始通话</button>
         </div>
       </div>
 
       <div class="hint" id="hint">正在连接语音服务…</div>
     </div>
+    <script src="./camera-perception.js"></script>
+    <script src="./character.js"></script>
     <script src="./call.js"></script>
   </body>
 </html>

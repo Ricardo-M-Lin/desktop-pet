@@ -89,6 +89,7 @@ const el = {
   presence: byId("presence"),
   statusDot: byId("status-dot"),
   statusText: byId("status-text"),
+  btnHome: byId("btn-home"),
   btnCall: byId("btn-call"),
   btnPin: byId("btn-pin"),
   btnSettings: byId("btn-settings"),
@@ -130,6 +131,9 @@ const el = {
   btnEye: byId("btn-eye"),
   modelInput: byId("model-input"),
   modelList: byId("model-list"),
+  modelSelect: byId("model-select"),
+  modelHint: byId("model-hint"),
+  modelMenu: byId("model-menu"),
   btnRefresh: byId("btn-refresh"),
   temperature: byId("temperature"),
   tempValue: byId("temp-value"),
@@ -731,7 +735,8 @@ function startAssistantRequest() {
 
 function sendMessage(rawText) {
   if (!state.booted) return;
-  if (state.demo) {
+  const offlineDemo = state.demo === "chat";
+  if (state.demo && !offlineDemo) {
     toast("演示模式不会真正发送消息", "info", 1800);
     return;
   }
@@ -742,7 +747,7 @@ function sendMessage(rawText) {
     toast("等她说完这一句吧…", "info", 1600);
     return;
   }
-  if (!state.api?.configured) {
+  if (!state.api?.configured && !offlineDemo) {
     toast("还没有配置 API Key，先打开设置 → 连接。", "error", 3600);
     openSettings("connection");
     return;
@@ -866,6 +871,7 @@ function handleDone(payload) {
     idleSoon(1600);
   } else {
     finalizeStatusAfterReply();
+    if (!message.error && message.content.trim()) ERI.houseReply?.();
   }
 }
 
@@ -1184,13 +1190,119 @@ function renderSourceCard() {
   el.apiKey.placeholder = placeholder;
 }
 
-function renderModelList() {
+function modelCandidates() {
+  const current = state.settings?.model;
+  const recent = Array.isArray(state.recentModels) ? state.recentModels : [];
   const set = new Set(
-    [...FALLBACK_MODELS, ...(state.apiModels || []), state.settings?.model].filter(Boolean),
+    [current, ...recent, ...(state.apiModels || []), ...FALLBACK_MODELS].filter(Boolean),
   );
-  el.modelList.innerHTML = [...set]
+  return [...set];
+}
+
+function renderModelList() {
+  const models = modelCandidates();
+  // 输入框的候选
+  el.modelList.innerHTML = models
     .map((model) => `<option value="${escapeHtml(model)}"></option>`)
     .join("");
+  // 下拉选择：一个「手动输入」+ 全部候选
+  if (el.modelSelect) {
+    const current = state.settings?.model || "";
+    const options = ['<option value="__manual__">手动输入模型名…</option>'];
+    for (const model of models) {
+      const selected = model === current ? " selected" : "";
+      options.push(`<option value="${escapeHtml(model)}"${selected}>${escapeHtml(model)}</option>`);
+    }
+    // 当前模型不在候选里时补一条
+    if (current && !models.includes(current)) {
+      options.push(`<option value="${escapeHtml(current)}" selected>${escapeHtml(current)}</option>`);
+    }
+    el.modelSelect.innerHTML = options.join("");
+    el.modelSelect.value = current || "__manual__";
+  }
+  if (el.modelHint) {
+    const n = (state.apiModels || []).length;
+    el.modelHint.textContent = n ? `已获取 ${n} 个` : "点右侧刷新可拉取全部模型";
+  }
+}
+
+const STORAGE_RECENT_MODELS = "eri.chat.recentModels.v1";
+
+function loadRecentModels() {
+  try {
+    const raw = localStorage.getItem(STORAGE_RECENT_MODELS);
+    const list = raw ? JSON.parse(raw) : [];
+    state.recentModels = Array.isArray(list) ? list.filter((x) => typeof x === "string").slice(0, 8) : [];
+  } catch {
+    state.recentModels = [];
+  }
+}
+
+function rememberModel(model) {
+  const name = String(model || "").trim();
+  if (!name) return;
+  const list = [name, ...(state.recentModels || []).filter((x) => x !== name)].slice(0, 8);
+  state.recentModels = list;
+  try {
+    localStorage.setItem(STORAGE_RECENT_MODELS, JSON.stringify(list));
+  } catch {}
+}
+
+function renderModelMenu() {
+  if (!el.modelMenu) return;
+  const current = state.settings?.model || "";
+  const models = modelCandidates();
+  const rows = models.map((model) => {
+    const active = model === current ? " is-active" : "";
+    return `<button class="model-menu-item${active}" type="button" data-model="${escapeHtml(model)}">` +
+      `<span>${escapeHtml(model)}</span>${model === current ? "<small>当前</small>" : ""}</button>`;
+  });
+  rows.push('<div class="model-menu-sep"></div>');
+  rows.push('<button class="model-menu-item" type="button" data-model-more="1"><span>更多设置…</span></button>');
+  el.modelMenu.innerHTML = rows.join("");
+}
+
+function closeModelMenu() {
+  if (el.modelMenu && !el.modelMenu.hidden) el.modelMenu.hidden = true;
+}
+
+function toggleModelMenu() {
+  if (!el.modelMenu) return;
+  if (!el.modelMenu.hidden) {
+    closeModelMenu();
+    return;
+  }
+  renderModelMenu();
+  const rect = el.chipModel.getBoundingClientRect();
+  const width = 250;
+  const left = Math.max(10, Math.min(rect.left, window.innerWidth - width - 10));
+  el.modelMenu.style.left = `${left}px`;
+  el.modelMenu.style.bottom = `${Math.max(10, window.innerHeight - rect.top + 8)}px`;
+  el.modelMenu.hidden = false;
+}
+
+async function switchModel(model) {
+  const name = String(model || "").trim();
+  if (!name || name === state.settings?.model) {
+    closeModelMenu();
+    return;
+  }
+  try {
+    const result = await ERI.saveSettings({ model: name });
+    if (result && result.ok === false) {
+      toast(result.error || "切换模型失败。", "error", 2600);
+      return;
+    }
+    state.settings = { ...state.settings, model: name, ...(result?.settings || {}) };
+    rememberModel(name);
+    renderChrome();
+    renderModelList();
+    toast(`已切换到 ${shortModelName(name)}`, "info", 2000);
+  } catch {
+    toast("切换模型失败。", "error", 2600);
+  } finally {
+    closeModelMenu();
+  }
 }
 
 function syncPresetSelection() {
@@ -1368,6 +1480,7 @@ async function saveSettingsForm() {
       return;
     }
     state.settings = result.settings;
+    rememberModel(state.settings?.model);;
     state.api = result.api;
     state.settingsDirty = false;
     el.apiKey.value = "";
@@ -1682,6 +1795,15 @@ function bindEvents() {
   });
 
   if (el.btnCall) el.btnCall.addEventListener("click", () => ERI.openCall());
+  if (el.btnHome) {
+    el.btnHome.addEventListener("click", async () => {
+      try {
+        if (!await ERI.openHouse()) toast("暂时无法打开小屋。", "error");
+      } catch {
+        toast("小屋启动失败，请重新打开桌宠。", "error");
+      }
+    });
+  }
 
   el.btnPin.addEventListener("click", async () => {
     const next = !state.settings?.pinned;
@@ -1695,7 +1817,43 @@ function bindEvents() {
 
   el.btnSettings.addEventListener("click", () => openSettings("persona"));
   el.chipPersona.addEventListener("click", () => openSettings("persona"));
-  el.chipModel.addEventListener("click", () => openSettings("connection"));
+  el.chipModel.addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleModelMenu();
+  });
+
+  if (el.modelSelect) {
+    el.modelSelect.addEventListener("change", () => {
+      const value = el.modelSelect.value;
+      if (value === "__manual__") {
+        el.modelInput.focus();
+        el.modelInput.select();
+        return;
+      }
+      el.modelInput.value = value;
+      el.modelInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+
+  if (el.modelMenu) {
+    el.modelMenu.addEventListener("click", (event) => {
+      const more = event.target.closest("[data-model-more]");
+      if (more) {
+        closeModelMenu();
+        openSettings("connection");
+        return;
+      }
+      const item = event.target.closest("[data-model]");
+      if (!item) return;
+      switchModel(item.dataset.model);
+    });
+  }
+
+  document.addEventListener("click", (event) => {
+    if (!el.modelMenu || el.modelMenu.hidden) return;
+    if (el.modelMenu.contains(event.target) || el.chipModel.contains(event.target)) return;
+    closeModelMenu();
+  });
   el.btnMin.addEventListener("click", () => ERI.minimize());
   el.btnClose.addEventListener("click", () => ERI.hide());
 
@@ -2346,7 +2504,8 @@ function renderMemory() {
   const data = memoryData || {};
   const q = memoryQuery.trim();
   if (search) {
-    search.style.display = memoryTab === "nebula" || memoryTab === "loops" || memoryTab === "self" || memoryTab === "canon" ? "none" : "";
+    const hideSearch = ["nebula", "loops", "self", "canon", "rules"].includes(memoryTab);
+    search.style.display = hideSearch ? "none" : "";
   }
 
   if (memoryTab === "nebula") {
@@ -2392,6 +2551,23 @@ function renderMemory() {
     const items = memoryLines(data.timeline).filter((x) => !q || x.includes(q));
     count = items.length;
     html = items.map((line) => card(line, "")).join("") || '<div class="mem-empty">时间线还是空的。</div>';
+  } else if (memoryTab === "rules") {
+    // 规则文件是 markdown，展示时去掉标记符号，读起来干净些
+    const plain = (line) =>
+      String(line)
+        .replace(/^#{1,6}\s*/, "")
+        .replace(/^[-*]\s+/, "· ")
+        .replace(/\*\*/g, "")
+        .replace(/`/g, "");
+    const items = memoryLines(data.rules || "").map(plain).filter((x) => x.length);
+    count = items.length;
+    html = items.map((line) => card(line, "")).join("") || '<div class="mem-empty">还没有规则说明。</div>';
+    const st = data.stats || {};
+    if (html) {
+      const fmt = (t) => (t ? new Date(t).toLocaleString("zh-CN", { hour12: false }) : "还没跑过");
+      html += `<div class="mem-empty" style="margin-top:10px">当前 ${st.facts ?? 0}/${st.factsKeep ?? "-"} 条事实 · ${st.loops ?? 0}/${st.loopsKeep ?? "-"} 条待办<br />` +
+        `上次小清：${fmt(st.lastWeekly)}<br />上次大清：${fmt(st.lastMonthly)}<br />下次小清：${fmt(st.nextWeekly)}</div>`;
+    }
   } else {
     const source = memoryTab === "self" ? data.self : data.canon;
     const items = memoryLines(source);
@@ -2400,7 +2576,14 @@ function renderMemory() {
   }
 
   body.innerHTML = html;
-  if (foot) foot.textContent = `共 ${count} 条 · 只存在本机`;
+  if (foot) {
+    if (memoryTab === "rules") {
+      const st = data.stats || {};
+      foot.textContent = `事实 ${st.facts ?? 0}/${st.factsKeep ?? "-"} · 每周小清 · 每月大清 · 只存在本机`;
+    } else {
+      foot.textContent = `共 ${count} 条 · 只存在本机`;
+    }
+  }
 
   body.querySelectorAll("[data-del]").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -2451,6 +2634,8 @@ function setupMemoryPanel() {
       openMemory("nebula");
     }
   });
+  loadRecentModels();
+
   document.querySelectorAll(".memory-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       memoryTab = btn.dataset.tab;
@@ -2463,6 +2648,51 @@ function setupMemoryPanel() {
       renderMemory();
     });
   });
+  const maintainBtn = document.getElementById("memory-maintain");
+  if (maintainBtn) {
+    maintainBtn.addEventListener("click", async () => {
+      if (maintainBtn.disabled) return;
+      maintainBtn.disabled = true;
+      const label = maintainBtn.textContent;
+      maintainBtn.textContent = "整理中…";
+      try {
+        const result = await ERI.maintainMemory({ kind: "weekly" });
+        if (result?.ok) {
+          const rep = result.report || {};
+          toast(`整理完成：清掉 ${rep.removedFacts || 0} 条事实、${rep.removedLoops || 0} 条待办`, "info", 2600);
+          memoryData = await ERI.listMemory();
+          renderMemory();
+        } else {
+          toast("整理失败。", "error", 2600);
+        }
+      } catch {
+        toast("整理失败。", "error", 2600);
+      } finally {
+        maintainBtn.disabled = false;
+        maintainBtn.textContent = label;
+      }
+    });
+  }
+
+  const clearBtn = document.getElementById("memory-clear");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", async () => {
+      if (!window.confirm("确定清空全部记忆吗？清空前会自动归档到 backups 目录。")) return;
+      try {
+        const result = await ERI.clearMemory();
+        if (result?.ok) {
+          toast("记忆已清空（已归档）。", "info", 2600);
+          memoryData = await ERI.listMemory();
+          renderMemory();
+        } else {
+          toast("清空失败。", "error", 2600);
+        }
+      } catch {
+        toast("清空失败。", "error", 2600);
+      }
+    });
+  }
+
   const search = document.getElementById("memory-search");
   if (search) {
     search.addEventListener("input", () => {

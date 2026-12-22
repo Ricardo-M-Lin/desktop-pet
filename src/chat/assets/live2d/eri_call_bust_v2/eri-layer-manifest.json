@@ -1,0 +1,555 @@
+{
+  "type": "layered-rig",
+  "version": 2,
+  "model": "Erii_Call_Bust_V2",
+  "canvas": {
+    "width": 846,
+    "height": 580
+  },
+  "source": "candidate_20261122_halfbody_1280.psd",
+  "requiredRoles": [
+    "face",
+    "body",
+    "back_hair",
+    "hair",
+    "headwear"
+  ],
+  "headPivot": [
+    0.5,
+    0.5172
+  ],
+  "look": {
+    "headX": 0.3,
+    "headY": 0.2,
+    "headRot": 0.8,
+    "eyeX": 0.5,
+    "eyeY": 0.35,
+    "smoothing": 7
+  },
+  "features": {
+    "blink": true,
+    "eyeFollow": true,
+    "mouthOpen": true,
+    "layeredEyes": true
+  },
+  "eyes": {
+    "left": {
+      "bbox": [
+        352,
+        189,
+        405,
+        227
+      ],
+      "pivot": [
+        0.4474,
+        0.3586
+      ],
+      "lid": {
+        "left": 0.4243,
+        "top": 0.359,
+        "width": 0.052,
+        "height": 0.023
+      },
+      "aperture": {
+        "x":      [354, 361, 367, 374, 381, 389, 396, 402, 406],
+        "upper":  [203, 198, 197, 191, 190, 190, 192, 197, 203],
+        "lower":  [209, 215, 222, 227, 230, 230, 225, 218, 209],
+        "closed": [207, 211, 216, 219, 222, 221, 217, 212, 207]
+      }
+    },
+    "right": {
+      "bbox": [
+        445,
+        188,
+        497,
+        227
+      ],
+      "pivot": [
+        0.5567,
+        0.3578
+      ],
+      "lid": {
+        "left": 0.5307,
+        "top": 0.359,
+        "width": 0.052,
+        "height": 0.023
+      },
+      "aperture": {
+        "x":      [444, 449, 455, 462, 470, 477, 484, 491, 497],
+        "upper":  [201, 195, 192, 189, 189, 191, 197, 200, 205],
+        "lower":  [208, 216, 225, 229, 230, 228, 223, 217, 210],
+        "closed": [207, 211, 217, 221, 222, 220, 216, 212, 208]
+      }
+    }
+  },
+  "mouth": {
+    "bbox": [
+      415,
+      257,
+      438,
+      264
+    ],
+    "pivot": [
+      0.5041,
+      0.4491
+    ],
+    "open": {
+      "left": 0.5041,
+      "top": 0.4397,
+      "width": 0.0355,
+      "height": 0.0345
+    },
+    "openImage": "mouth_open.png"
+  },
+  "groups": {
+    "body": [
+      "neck",
+      "topwear",
+      "bottomwear"
+    ],
+    "head": [
+      "eyebrow-r",
+      "eyebrow-l",
+      "ears-r",
+      "ears-l",
+      "face",
+      "nose"
+    ],
+    "hair": [
+      "back-hair",
+      "front-hair"
+    ],
+    "eyes": [
+      "eyewhite-r",
+      "eyewhite-l",
+      "irides-r",
+      "eyelash-r",
+      "irides-l",
+      "eyelash-l"
+    ],
+    "mouth": [
+      "mouth"
+    ],
+    "accessory": [
+      "handwear-l",
+      "handwear-r",
+      "headwear"
+    ]
+  },
+  "layers": [
+    {
+      "id": "back-hair",
+      "file": "01_back_hair_ribbon.png",
+      "sourceName": "back hair",
+      "role": "back_hair",
+      "category": "hair",
+      "group": "head",
+      "z": 10,
+      "pivot": [
+        0.5,
+        0.5172
+      ],
+      "bbox": [
+        0,
+        34,
+        846,
+        580
+      ]
+    },
+    {
+      "id": "handwear-l",
+      "file": "02_handwear_l.png",
+      "sourceName": "handwear-l",
+      "role": "sleeves",
+      "category": "accessory",
+      "group": "body",
+      "z": 20,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bbox": [
+        489,
+        345,
+        644,
+        580
+      ]
+    },
+    {
+      "id": "handwear-r",
+      "file": "03_handwear_r.png",
+      "sourceName": "handwear-r",
+      "role": "sleeves",
+      "category": "accessory",
+      "group": "body",
+      "z": 30,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bbox": [
+        209,
+        344,
+        361,
+        580
+      ]
+    },
+    {
+      "id": "neck",
+      "file": "04_neck.png",
+      "sourceName": "neck",
+      "role": "neck",
+      "category": "body",
+      "group": "body",
+      "z": 40,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bbox": [
+        399,
+        243,
+        453,
+        340
+      ]
+    },
+    {
+      "id": "headwear",
+      "file": "05_headwear_ribbon.png",
+      "sourceName": "headwear",
+      "role": "headwear",
+      "category": "accessory",
+      "group": "head",
+      "z": 50,
+      "pivot": [
+        0.5,
+        0.5172
+      ],
+      "bbox": [
+        273,
+        127,
+        573,
+        182
+      ]
+    },
+    {
+      "id": "topwear",
+      "file": "06_topwear.png",
+      "sourceName": "topwear",
+      "role": "body",
+      "category": "body",
+      "group": "body",
+      "z": 60,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bbox": [
+        312,
+        290,
+        537,
+        579
+      ]
+    },
+    {
+      "id": "eyebrow-r",
+      "file": "07_eyebrow_r.png",
+      "sourceName": "eyebrow-r",
+      "role": "eyebrow",
+      "category": "head",
+      "group": "head",
+      "z": 205,
+      "pivot": [
+        0.5,
+        0.5172
+      ],
+      "bbox": [
+        362,
+        169,
+        405,
+        179
+      ]
+    },
+    {
+      "id": "eyebrow-l",
+      "file": "08_eyebrow_l.png",
+      "sourceName": "eyebrow-l",
+      "role": "eyebrow",
+      "category": "head",
+      "group": "head",
+      "z": 206,
+      "pivot": [
+        0.5,
+        0.5172
+      ],
+      "bbox": [
+        447,
+        169,
+        490,
+        179
+      ]
+    },
+    {
+      "id": "ears-r",
+      "file": "09_ears_r.png",
+      "sourceName": "ears-r",
+      "role": "ear",
+      "category": "head",
+      "group": "head",
+      "z": 90,
+      "pivot": [
+        0.5,
+        0.5172
+      ],
+      "bbox": [
+        329,
+        209,
+        373,
+        258
+      ]
+    },
+    {
+      "id": "bottomwear",
+      "file": "10_bottomwear.png",
+      "sourceName": "bottomwear",
+      "role": "bottomwear",
+      "category": "body",
+      "group": "body",
+      "z": 100,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "bbox": [
+        325,
+        500,
+        525,
+        580
+      ]
+    },
+    {
+      "id": "ears-l",
+      "file": "11_ears_l.png",
+      "sourceName": "ears-l",
+      "role": "ear",
+      "category": "head",
+      "group": "head",
+      "z": 110,
+      "pivot": [
+        0.5,
+        0.5172
+      ],
+      "bbox": [
+        476,
+        209,
+        518,
+        257
+      ]
+    },
+    {
+      "id": "face",
+      "file": "12_face.png",
+      "sourceName": "face",
+      "role": "face",
+      "category": "head",
+      "group": "head",
+      "z": 120,
+      "pivot": [
+        0.5,
+        0.5172
+      ],
+      "bbox": [
+        331,
+        75,
+        516,
+        293
+      ]
+    },
+    {
+      "id": "nose",
+      "file": "13_nose.png",
+      "sourceName": "nose",
+      "role": "nose",
+      "category": "head",
+      "group": "head",
+      "z": 130,
+      "pivot": [
+        0.5,
+        0.5172
+      ],
+      "bbox": [
+        424,
+        240,
+        426,
+        241
+      ]
+    },
+    {
+      "id": "mouth",
+      "file": "14_mouth_line.png",
+      "sourceName": "mouth",
+      "role": "mouth",
+      "category": "mouth",
+      "group": "head",
+      "z": 140,
+      "pivot": [
+        0.5041,
+        0.4491
+      ],
+      "bbox": [
+        417,
+        259,
+        438,
+        262
+      ]
+    },
+    {
+      "id": "eyewhite-r",
+      "file": "15_eyewhite_r.png",
+      "sourceName": "eyewhite-r",
+      "role": "eye_white_left",
+      "category": "eyes",
+      "group": "head",
+      "z": 150,
+      "pivot": [
+        0.4474,
+        0.3586
+      ],
+      "bbox": [
+        363,
+        197,
+        401,
+        227
+      ]
+    },
+    {
+      "id": "eyewhite-l",
+      "file": "16_eyewhite_l.png",
+      "sourceName": "eyewhite-l",
+      "role": "eye_white_right",
+      "category": "eyes",
+      "group": "head",
+      "z": 160,
+      "pivot": [
+        0.5567,
+        0.3578
+      ],
+      "bbox": [
+        449,
+        197,
+        487,
+        227
+      ]
+    },
+    {
+      "id": "irides-r",
+      "file": "17_irides_r.png",
+      "sourceName": "irides-r",
+      "role": "eye_left",
+      "category": "eyes",
+      "group": "head",
+      "z": 170,
+      "pivot": [
+        0.4474,
+        0.3586
+      ],
+      "bbox": [
+        372,
+        196,
+        399,
+        224
+      ]
+    },
+    {
+      "id": "eyelash-r",
+      "file": "18_eyelash_r.png",
+      "sourceName": "eyelash-r",
+      "role": "eyelash_left",
+      "category": "eyes",
+      "group": "head",
+      "z": 180,
+      "pivot": [
+        0.4474,
+        0.3586
+      ],
+      "bbox": [
+        352,
+        189,
+        405,
+        225
+      ]
+    },
+    {
+      "id": "irides-l",
+      "file": "19_irides_l.png",
+      "sourceName": "irides-l",
+      "role": "eye_right",
+      "category": "eyes",
+      "group": "head",
+      "z": 190,
+      "pivot": [
+        0.5567,
+        0.3578
+      ],
+      "bbox": [
+        451,
+        195,
+        478,
+        223
+      ]
+    },
+    {
+      "id": "eyelash-l",
+      "file": "20_eyelash_l.png",
+      "sourceName": "eyelash-l",
+      "role": "eyelash_right",
+      "category": "eyes",
+      "group": "head",
+      "z": 200,
+      "pivot": [
+        0.5567,
+        0.3578
+      ],
+      "bbox": [
+        445,
+        188,
+        497,
+        224
+      ]
+    },
+    {
+      "id": "front-hair",
+      "file": "21_front_hair.png",
+      "sourceName": "front hair",
+      "role": "hair",
+      "category": "hair",
+      "group": "head",
+      "z": 210,
+      "pivot": [
+        0.5,
+        0.5172
+      ],
+      "bbox": [
+        323,
+        2,
+        526,
+        368
+      ]
+    }
+  ],
+  "notes": [
+    "1280 PSD 统一缩放后裁到 846×580；face 宽度与 v1 参考一致。",
+    "face 不含眼睛；eyewhite/irides/eyelash 保持独立层，features.layeredEyes=true。",
+    "虹膜独立跟随视线。眨眼时眼白和虹膜随眼裂收拢，睫毛过渡到闭眼线。",
+    "back hair 的 PSD 底边 y=1052 在最终裁切外；最终画布未见矩形填充，未做 color key。",
+    "eyebrow-r/l 的 z 调整为 205/206，位于 face 之上、front-hair(210) 之下。",
+    "闭嘴线使用新 14_mouth_line.png；原始 14_mouth.png 和 mouth_open.png 保留。",
+    "刘海、脸、头饰与后发共用颈部支点。后发画在躯干下方，从肩膀向下逐渐减弱头部运动。",
+    "V2 后发蓝灰发饰扇面已生成红色系清理层 01_back_hair_clean.png；原始 01_back_hair.png 保留。",
+    "两侧结带从半身参考图配准，透明轮廓随原画，花心保留在独立头饰层。"
+  ],
+  "runtime": {
+    "mode": "layered",
+    "nativeModelUrl": null
+  }
+}

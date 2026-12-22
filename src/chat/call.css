@@ -7,66 +7,155 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
   background: #120b10;
   color: #f3e9ec;
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
   user-select: none;
+}
+
+button {
+  font-family: inherit;
+}
+
+.hidden {
+  display: none !important;
 }
 
 .stage {
   position: relative;
   height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background:
     radial-gradient(1200px 700px at 50% 18%, rgba(120, 30, 55, 0.45), transparent 65%),
     radial-gradient(900px 600px at 82% 82%, rgba(60, 20, 35, 0.5), transparent 70%),
     linear-gradient(160deg, #1a0d13 0%, #120b10 55%, #0d0709 100%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
 }
 
+/* 半身 V2 画布。 */
 .room {
   position: relative;
-  width: min(46vh, 380px);
-  height: min(46vh, 380px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.08s linear;
+  width: min(84vw, 900px, 105vh);
+  aspect-ratio: var(--rig-aspect, 846 / 580);
+  flex: 0 0 auto;
 }
 
-#avatar {
+.rig {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.rig-group {
+  position: absolute;
+  inset: 0;
+}
+
+.rig-body {
+  z-index: 1;
+}
+
+.rig-head {
+  z-index: 2;
+  transform-origin: 50% 51.72%;
+  will-change: transform;
+}
+
+.rig-group img,
+.rig-back-hair {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.55));
-  transition: transform 0.09s ease-out;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.rig-eye,
+.rig-eye-surface {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rig-eye-surface {
+  z-index: 0;
+}
+
+/* 睫毛逐渐过渡到闭合时的眼睑线。 */
+.rig-lid {
+  position: absolute;
+  z-index: 310;
+  pointer-events: none;
+  opacity: 0;
+  border-bottom: clamp(1px, 0.15vw, 2.1px) solid rgba(79, 29, 37, 0.94);
+  border-radius: 0 0 49% 51%;
+  filter: blur(0.2px);
+}
+
+/* 张嘴贴图与半身 V2 图层对齐。 */
+.rig-mouth {
+  position: absolute;
+  z-index: 300;
+  pointer-events: none;
+  opacity: 0;
+  background: center / 100% 100% no-repeat;
+  transform-origin: 50% 6%;
+  will-change: transform, opacity;
+}
+
+.rig-smile {
+  position: absolute;
+  z-index: 295;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%);
+  border-bottom: clamp(0.85px, 0.14vw, 1.7px) solid #78383e;
+  border-radius: 0 0 50% 50%;
+  filter: blur(0.15px);
+}
+
+.character-meta {
+  position: absolute;
+  right: 6px;
+  bottom: 2px;
+  z-index: 90;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+
+.badge {
+  padding: 3px 9px;
+  border: 1px solid rgba(244, 180, 191, 0.22);
+  border-radius: 10px;
+  background: rgba(24, 12, 16, 0.55);
+  color: rgba(246, 215, 220, 0.8);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(4px);
 }
 
 .glow {
   position: absolute;
-  width: min(60vh, 520px);
-  height: min(60vh, 520px);
+  left: 50%;
+  top: 50%;
+  width: min(62vh, 560px);
+  height: min(62vh, 560px);
+  margin: calc(min(62vh, 560px) / -2) 0 0 calc(min(62vh, 560px) / -2);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(228, 105, 115, 0.22), transparent 62%);
-  filter: blur(12px);
+  background: radial-gradient(circle, rgba(228, 105, 115, 0.2), transparent 62%);
+  filter: blur(14px);
   transition: opacity 0.12s linear;
   opacity: 0.5;
-}
-
-.mouth {
-  position: absolute;
-  left: 50%;
-  top: 62%;
-  width: 26px;
-  height: 8px;
-  margin-left: -13px;
-  border-radius: 50%;
-  background: rgba(30, 6, 10, 0.55);
-  opacity: 0;
-  transition: transform 0.06s linear, opacity 0.1s linear;
-  transform-origin: center;
+  pointer-events: none;
 }
 
 .topbar {
@@ -80,7 +169,8 @@ body {
   align-items: center;
   justify-content: space-between;
   -webkit-app-region: drag;
-  background: linear-gradient(180deg, rgba(10, 6, 8, 0.55), transparent);
+  background: linear-gradient(180deg, rgba(10, 6, 8, 0.6), transparent);
+  z-index: 12;
 }
 
 .who {
@@ -123,8 +213,66 @@ body {
   font-size: 12px;
 }
 
-.hangup {
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   -webkit-app-region: no-drag;
+}
+
+.action-select {
+  width: 68px;
+  -webkit-app-region: no-drag;
+  border: 1px solid rgba(244, 209, 216, 0.28);
+  background: rgba(244, 209, 216, 0.1);
+  color: #f4d9de;
+  padding: 5px 8px;
+  border-radius: 14px;
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+}
+
+.action-select:hover {
+  background: rgba(244, 209, 216, 0.2);
+}
+
+.action-select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.action-select option {
+  background: #1a0d13;
+  color: #f3e9ec;
+}
+
+.icon-btn {
+  border: 1px solid rgba(244, 209, 216, 0.28);
+  background: rgba(244, 209, 216, 0.1);
+  color: #f4d9de;
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.icon-btn:hover {
+  background: rgba(244, 209, 216, 0.2);
+}
+
+.icon-btn[aria-pressed="true"] {
+  border-color: rgba(228, 105, 115, 0.6);
+  background: rgba(228, 105, 115, 0.22);
+}
+
+.icon-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.hangup {
   border: 1px solid rgba(228, 105, 115, 0.45);
   background: rgba(228, 105, 115, 0.14);
   color: #f0c9ce;
@@ -138,6 +286,81 @@ body {
   background: rgba(228, 105, 115, 0.28);
 }
 
+.camera-card {
+  position: absolute;
+  top: 68px;
+  right: 18px;
+  z-index: 8;
+  width: clamp(168px, 17vw, 280px);
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  border: 1px solid rgba(246, 193, 202, 0.32);
+  background: #080508;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  transition: width 0.2s ease;
+}
+
+.camera-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  background: #080508;
+}
+
+.camera-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px;
+  text-align: center;
+  color: rgba(246, 215, 220, 0.62);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(120, 40, 60, 0.22), transparent 70%),
+    #0b060a;
+}
+
+.camera-placeholder-title {
+  font-size: 11.5px;
+}
+
+.camera-placeholder-hint {
+  font-size: 10px;
+  color: rgba(246, 215, 220, 0.4);
+}
+
+.camera-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: none;
+  padding: 3px 8px;
+  font-size: 10px;
+  color: rgba(246, 215, 220, 0.78);
+  background: linear-gradient(180deg, transparent, rgba(8, 4, 6, 0.72));
+  pointer-events: none;
+}
+
+.camera-card.is-live .camera-status {
+  display: block;
+}
+
+.camera-card.is-live .camera-placeholder {
+  display: none;
+}
+
+.camera-card.is-denied .camera-placeholder-title {
+  color: #f0b9c0;
+}
+
 .captions {
   position: absolute;
   left: 0;
@@ -149,10 +372,11 @@ body {
   align-items: center;
   gap: 6px;
   pointer-events: none;
+  z-index: 10;
 }
 
 .line {
-  max-width: 720px;
+  max-width: 760px;
   text-align: center;
   line-height: 1.65;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
@@ -171,19 +395,112 @@ body {
 
 .hint {
   position: absolute;
+  left: 0;
+  right: 0;
   bottom: 10px;
+  text-align: center;
   font-size: 11px;
   color: #7d6670;
+  z-index: 10;
+  pointer-events: none;
 }
 
+.startoverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 4, 6, 0.72);
+  backdrop-filter: blur(2px);
+}
 
-.startoverlay { position: absolute; inset: 0; display: flex; align-items: center;
-  justify-content: center; background: rgba(8,4,6,0.72); z-index: 5; }
-.startoverlay.hidden { display: none; }
-.startcard { text-align: center; padding: 28px 40px; border: 1px solid rgba(228,105,115,0.28);
-  border-radius: 16px; background: rgba(24,12,16,0.9); }
-.starttitle { font-size: 18px; margin-bottom: 8px; letter-spacing: 0.06em; }
-.startdesc { font-size: 12px; color: #a8909a; margin-bottom: 18px; }
-.startbtn { border: 0; border-radius: 20px; padding: 10px 28px; font-size: 14px; color: #2a0d13;
-  background: linear-gradient(180deg, #f0a0a8, #e46973); cursor: pointer; }
-.startbtn:hover { filter: brightness(1.06); }
+.startoverlay.hidden {
+  display: none;
+}
+
+.startcard {
+  text-align: center;
+  padding: 28px 40px;
+  border: 1px solid rgba(228, 105, 115, 0.28);
+  border-radius: 16px;
+  background: rgba(24, 12, 16, 0.92);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.starttitle {
+  font-size: 18px;
+  margin-bottom: 8px;
+  letter-spacing: 0.06em;
+}
+
+.startdesc {
+  font-size: 12px;
+  color: #a8909a;
+  margin-bottom: 18px;
+}
+
+.startbtn {
+  border: 0;
+  border-radius: 20px;
+  padding: 10px 28px;
+  font-size: 14px;
+  color: #2a0d13;
+  background: linear-gradient(180deg, #f0a0a8, #e46973);
+  cursor: pointer;
+}
+
+.startbtn:hover {
+  filter: brightness(1.06);
+}
+
+.startbtn:disabled {
+  filter: grayscale(0.4);
+  cursor: default;
+}
+
+/* 原生全屏（BrowserWindow.setFullScreen）与 DOM 全屏共用同一套放大布局 */
+html.is-fullscreen .room {
+  width: min(92vw, 1400px, 122vh);
+}
+
+html.is-fullscreen .camera-card {
+  top: 84px;
+  right: 28px;
+  width: clamp(220px, 20vw, 380px);
+  border-radius: 16px;
+}
+
+html.is-fullscreen .topbar {
+  height: 62px;
+}
+
+html.is-fullscreen .captions {
+  bottom: 46px;
+}
+
+html.is-fullscreen .line.reply {
+  font-size: 20px;
+}
+
+html.is-fullscreen .hint {
+  bottom: 14px;
+  font-size: 12px;
+}
+
+html.is-fullscreen .badge {
+  font-size: 11px;
+}
+
+@media (max-aspect-ratio: 4 / 3) {
+  .room {
+    width: min(94vw, 105vh);
+  }
+
+  .camera-card {
+    width: clamp(140px, 26vw, 220px);
+    top: 62px;
+    right: 12px;
+  }
+}

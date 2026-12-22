@@ -1,20 +1,60 @@
-const path = require("node:path");
+﻿const path = require("node:path");
 const http = require("node:http");
 const fs = require("node:fs");
-const { spawn } = require("node:child_process");
-const { app, BrowserWindow, Menu, screen, dialog } = require("electron");
+const { app, BrowserWindow, Menu, screen, dialog, protocol } = require("electron");
+const { CALL_SERVER_PORT, ensureCallServer } = require("./lib/call-service.cjs");
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "eri",
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+  },
+]);
 // The development Electron bundle is inside a user workspace whose Windows
 // ACL does not grant AppContainer read access. Keep the renderer unsandboxed
 // so the local prototype can start without changing system ACLs.
-// 便携模式：U 盘里放一个 portable.txt，设置和记忆就跟着 U 盘走
+function isWritableDir(directory) {
+  try {
+    fs.mkdirSync(directory, { recursive: true });
+    fs.accessSync(directory, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// 便携模式只认「exe 同级（或开发根目录）的 portable.txt」，并且 data 目录必须可写。
+// 安装版不再附带 portable.txt / demo-mode.txt，避免把设置写进 Program Files。
+function detectPortableRoot() {
+  const exeDir = path.dirname(process.execPath);
+  const candidates = [];
+  if (process.env.PORTABLE_EXECUTABLE_DIR) candidates.push(process.env.PORTABLE_EXECUTABLE_DIR);
+  candidates.push(exeDir);
+  if (!app.isPackaged) candidates.push(path.resolve(__dirname, ".."));
+  for (const candidate of candidates) {
+    try {
+      if (!fs.existsSync(path.join(candidate, "portable.txt"))) continue;
+      if (!isWritableDir(path.join(candidate, "data"))) continue;
+      return candidate;
+    } catch {}
+  }
+  return null;
+}
+
 try {
-  const portableRoot = path.dirname(process.execPath);
-  if (fs.existsSync(path.join(portableRoot, "portable.txt"))) {
+  const portableRoot = detectPortableRoot();
+  if (portableRoot) {
     const dataDir = path.join(portableRoot, "data");
     app.setPath("userData", dataDir);
     process.env.ERI_MEMORY_DIR = path.join(dataDir, "识海");
     process.env.ERI_PORTABLE = "1";
   }
+} catch {}
+
+try {
+  const demoMarkers = [path.join(path.dirname(process.execPath), "demo-mode.txt")];
+  if (!app.isPackaged) demoMarkers.push(path.resolve(__dirname, "..", "demo-mode.txt"));
+  if (demoMarkers.some((file) => fs.existsSync(file))) process.env.ERI_DEMO_MODE = "1";
 } catch {}
 
 app.commandLine.appendSwitch("no-sandbox");
@@ -30,6 +70,10 @@ const turnRightLeftLayout = require("../assets/turn-right-left-layout.json");
 const turnLeftRightLayout = require("../assets/turn-left-right-layout.json");
 
 let petWindow;
+const house = require("./house-window.cjs")({
+  getPet: () => petWindow,
+  openChat: () => openChatWindow(false),
+});
 let autoWalkTimer;
 let petMode = "idle";
 let autoDirection = -1;
@@ -56,7 +100,7 @@ let petSpeaking = false;
 
 function pollCallState() {
   const req = http.get(
-    { host: "127.0.0.1", port: 8890, path: "/state", timeout: 800 },
+    { host: "127.0.0.1", port: CALL_SERVER_PORT, path: "/state", timeout: 800 },
     (res) => {
       let body = "";
       res.on("data", (c) => { body += c; });
@@ -127,6 +171,7 @@ function startAutoWalk(workArea, width) {
   autoPauseUntil = Date.now() + 1000;
   autoWalkTimer = setInterval(() => {
     if (!petWindow || petWindow.isDestroyed()) return;
+    if (house.active()) return;
     if (petSpeaking) {
       setPetMode("idle");
       return;
@@ -176,95 +221,116 @@ function startAutoWalk(workArea, width) {
   }, 33);
 }
 
-let callWindow;
-const CALL_SERVER_PORT = 8890;
-const CALL_DIR = "C:\\Users\\linjunxin\\Documents\\GPT-SoVITS";
-
-function pingCallServer() {
-  return new Promise((resolve) => {
-    const req = http.get(
-      { host: "127.0.0.1", port: CALL_SERVER_PORT, path: "/health", timeout: 800 },
-      (res) => {
-        res.resume();
-        resolve(res.statusCode === 200);
-      },
-    );
-    req.on("error", () => resolve(false));
-    req.on("timeout", () => {
-      req.destroy();
-      resolve(false);
-    });
-  });
-}
-
-async function ensureCallServer() {
-  if (await pingCallServer()) return true;
-  const python = path.join(CALL_DIR, ".venv", "Scripts", "python.exe");
-  const script = path.join(CALL_DIR, "call_server.py");
-  if (!fs.existsSync(python) || !fs.existsSync(script)) return false;
-  try {
-    const child = spawn(python, [script], {
-      cwd: CALL_DIR,
-      detached: true,
-      stdio: "ignore",
-      windowsHide: true,
-    });
-    child.unref();
-  } catch {
-    return false;
-  }
-  for (let i = 0; i < 60; i += 1) {
-    await new Promise((r) => setTimeout(r, 500));
-    if (await pingCallServer()) return true;
-  }
-  return false;
-}
-
-function openCallWindow() {
-  if (callWindow && !callWindow.isDestroyed()) {
-    callWindow.show();
-    callWindow.focus();
-    return;
-  }
-  callWindow = new BrowserWindow({
-    width: 780,
-    height: 640,
-    minWidth: 560,
-    minHeight: 480,
-    frame: false,
-    backgroundColor: "#120b10",
-    show: false,
-    resizable: true,
-    alwaysOnTop: false,
-    autoHideMenuBar: true,
-    webPreferences: {
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      backgroundThrottling: false,
-    },
-  });
-  callWindow.setMenu(null);
-  callWindow.loadFile(path.join(__dirname, "../src/call.html"));
-  callWindow.once("ready-to-show", () => {
-    callWindow.show();
-    callWindow.focus();
-  });
-  callWindow.on("closed", () => {
-    callWindow = undefined;
-  });
-  ensureCallServer().catch(() => {});
-}
-
 function openChatWindow(withCall = false) {
   // 对话窗现在直接跑在桌宠进程里，不再启动第二个 Electron
   const chat = require("./chat-backend.cjs");
   chat.createChatWindow();
-  if (withCall) {
-    setTimeout(() => {
-      try { chat.openCallWindow(); } catch {}
-    }, 600);
+  if (withCall) chat.openCallWindow();
+}
+
+
+// 通话窗、对话窗都是 file:// 页面。媒体和 Live2D 资源统一走 eri://，
+// 由主进程用 fs 读取：这样打包进 app.asar 也能工作，视频还能拿到 Range。
+const ERI_MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".webm": "video/webm",
+  ".mp4": "video/mp4",
+  ".moc3": "application/octet-stream",
+  ".woff2": "font/woff2",
+};
+
+const ERI_ROOTS = {
+  // 兼容旧地址：eri://asset/eri_call_bust/model3.json
+  asset: path.resolve(__dirname, "../src/chat/assets/live2d"),
+  media: path.resolve(__dirname, "../src/assets"),
+  vendor: path.resolve(__dirname, "../src/chat/vendor"),
+};
+
+async function serveEriFile(root, request) {
+  const requestUrl = new URL(request.url);
+  let relativePath;
+  try {
+    relativePath = decodeURIComponent(requestUrl.pathname);
+  } catch {
+    return new Response("Invalid eri URL", { status: 400 });
   }
+  relativePath = relativePath.replace(/^\/+/, "").replace(/\0/g, "");
+  const filePath = path.resolve(root, relativePath);
+  const relative = path.relative(root, filePath);
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
+    return new Response("Invalid eri resource", { status: 403 });
+  }
+
+  let stat;
+  try {
+    stat = await fs.promises.stat(filePath);
+  } catch {
+    return new Response("Not found", { status: 404 });
+  }
+  if (!stat.isFile()) return new Response("Not found", { status: 404 });
+
+  const type = ERI_MIME[path.extname(filePath).toLowerCase()] || "application/octet-stream";
+  const headers = {
+    "Content-Type": type,
+    "Accept-Ranges": "bytes",
+    // 导出模型后刷新页面就能拿到新文件，不要缓存旧 moc3
+    "Cache-Control": "no-cache",
+  };
+
+  const rangeHeader = request.headers.get("range");
+  if (rangeHeader) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+    if (match) {
+      const start = match[1] ? Number(match[1]) : 0;
+      const end = match[2] ? Math.min(Number(match[2]), stat.size - 1) : stat.size - 1;
+      if (Number.isFinite(start) && Number.isFinite(end) && start <= end && start < stat.size) {
+        const handle = await fs.promises.open(filePath, "r");
+        try {
+          const length = end - start + 1;
+          const buffer = Buffer.alloc(length);
+          await handle.read(buffer, 0, length, start);
+          return new Response(buffer, {
+            status: 206,
+            headers: {
+              ...headers,
+              "Content-Range": `bytes ${start}-${end}/${stat.size}`,
+              "Content-Length": String(length),
+            },
+          });
+        } finally {
+          await handle.close();
+        }
+      }
+    }
+  }
+
+  const body = request.method === "HEAD" ? null : await fs.promises.readFile(filePath);
+  return new Response(body, {
+    headers: { ...headers, "Content-Length": String(stat.size) },
+  });
+}
+
+function registerEriProtocol() {
+  protocol.handle("eri", async (request) => {
+    try {
+      const host = new URL(request.url).hostname;
+      const root = ERI_ROOTS[host];
+      if (!root) return new Response("Unknown eri resource", { status: 404 });
+      return await serveEriFile(root, request);
+    } catch (error) {
+      return new Response("eri resource error: " + (error && error.message ? error.message : error), {
+        status: 500,
+      });
+    }
+  });
 }
 
 
@@ -315,6 +381,7 @@ function createPetWindow() {
   const contextMenu = Menu.buildFromTemplate([
     { label: "待机（右下角，不自动走动）", click: () => parkInIdle(workArea, width) },
     { label: "恢复自动行走", click: resumeAutoWalk },
+    { label: "进入樱花宅邸", click: () => house.open() },
     { label: "打开绘梨衣对话", click: () => openChatWindow(false) },
     { label: "视频通话", click: () => openChatWindow(true) },
     { type: "separator" },
@@ -339,7 +406,7 @@ function createPetWindow() {
   setInterval(pollCallState, 800);
   petWindow.once("ready-to-show", () => {
     applyWindowShape();
-    petWindow.show();
+    if (!house.active()) petWindow.show();
     startAutoWalk(workArea, width);
   });
   petWindow.on("closed", () => {
@@ -354,32 +421,50 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on("second-instance", (_event, argv) => {
     const viaProtocol = Array.isArray(argv) && argv.some((a) => String(a).startsWith("eripet://"));
-    if (petWindow) {
+    if (argv.includes("--house")) { house.open(); return; }
+    if (!viaProtocol && house.focus()) return;
+    if (petWindow && !house.active()) {
       petWindow.show();
       petWindow.focus();
-      if (viaProtocol) {
-        try { openChatWindow(false); } catch {}
-      }
+    }
+    if (viaProtocol) {
+      try { openChatWindow(false); } catch {}
     }
   });
   app.whenReady().then(() => {
+    registerEriProtocol();
     createPetWindow();
+    ensureCallServer().catch(() => {});
     // 调试入口：--chat 直接开对话窗，--call 再开视频通话
     // 从网页点「启动桌宠」时，系统会用 eripet:// 唤起应用
     const viaProtocol = process.argv.some((a) => String(a).startsWith("eripet://"));
     if (viaProtocol) {
       setTimeout(() => { try { openChatWindow(false); } catch {} }, 900);
     }
-    if (process.argv.includes("--chat") || process.argv.includes("--call")) {
+    if (process.argv.includes("--house")) {
+      house.open();
+    } else if (process.argv.includes("--call")) {
+      openChatWindow(true);
+    } else if (process.argv.includes("--chat")) {
       setTimeout(() => {
-        openChatWindow(process.argv.includes("--call"));
+        openChatWindow(false);
       }, 800);
-    }
-    if (process.argv.includes("--call")) {
-      setTimeout(openCallWindow, 600);
     }
   });
 }
 
-app.on("window-all-closed", () => app.quit());
+// 退出时把桌宠拉起的后台服务一起收掉，退出后不在后台留 python 进程。
+// 只清理本进程登记过的子进程，用户自己启动的服务不受影响。
+let shutdownCleanupDone = false;
+app.on("before-quit", () => {
+  // 标记「正在退出」：聊天窗的 close 处理看到这个标记就不再拦截，
+  // 否则 app.quit() 会被它 preventDefault 挡住，程序退不干净。
+  app.__eriQuitting = true;
+  if (shutdownCleanupDone) return;
+  shutdownCleanupDone = true;
+  try {
+    require("./lib/children.cjs").killAll();
+  } catch {}
+});
 
+app.on("window-all-closed", () => app.quit());

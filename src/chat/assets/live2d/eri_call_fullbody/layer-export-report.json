@@ -1,0 +1,510 @@
+{
+  "source": "C:\\Users\\linjunxin\\Documents\\ChatGPT\\绘梨衣桌宠\\.live2d\\source\\seethrough\\candidate_20261121_seethrough_output.psd",
+  "canvas": [
+    768,
+    768
+  ],
+  "layerCount": 23,
+  "compositeBBox": [
+    96,
+    1,
+    672,
+    766
+  ],
+  "headPivot": [
+    0.5013,
+    0.1706
+  ],
+  "eyes": {
+    "right": {
+      "pivot": [
+        0.4746,
+        0.1198
+      ],
+      "bbox": [
+        353,
+        84,
+        376,
+        100
+      ],
+      "lid": {
+        "left": 0.4596,
+        "top": 0.1094,
+        "width": 0.0299,
+        "height": 0.013
+      }
+    },
+    "left": {
+      "pivot": [
+        0.5267,
+        0.1204
+      ],
+      "bbox": [
+        394,
+        84,
+        415,
+        101
+      ],
+      "lid": {
+        "left": 0.513,
+        "top": 0.1094,
+        "width": 0.0273,
+        "height": 0.0143
+      }
+    }
+  },
+  "mouth": {
+    "bbox": [
+      381,
+      114,
+      389,
+      116
+    ],
+    "pivot": [
+      0.5013,
+      0.1497
+    ],
+    "open": {
+      "left": 0.5,
+      "top": 0.1471,
+      "width": 0.0208,
+      "height": 0.0182
+    },
+    "openImage": "mouth_open.png"
+  },
+  "groups": {
+    "body": [
+      "legwear",
+      "footwear",
+      "bottomwear",
+      "neck",
+      "topwear"
+    ],
+    "head": [
+      "eyebrow-l",
+      "face",
+      "nose",
+      "eyebrow-r",
+      "ears-l",
+      "ears-r"
+    ],
+    "hair": [
+      "back-hair",
+      "front-hair"
+    ],
+    "eyes": [
+      "eyewhite-r",
+      "eyewhite-l",
+      "eyelash-l",
+      "eyelash-r",
+      "irides-r",
+      "irides-l"
+    ],
+    "mouth": [
+      "mouth"
+    ],
+    "accessory": [
+      "handwear-l",
+      "handwear-r",
+      "headwear"
+    ]
+  },
+  "layers": [
+    {
+      "z": 10,
+      "sourceName": "back hair",
+      "file": "01_back_hair.png",
+      "category": "hair",
+      "group": "body",
+      "role": "back_hair",
+      "bbox": [
+        97,
+        1,
+        672,
+        577
+      ],
+      "bytes": 415565
+    },
+    {
+      "z": 20,
+      "sourceName": "legwear",
+      "file": "02_legwear.png",
+      "category": "body",
+      "group": "body",
+      "role": "legwear",
+      "bbox": [
+        331,
+        415,
+        436,
+        662
+      ],
+      "bytes": 25631
+    },
+    {
+      "z": 30,
+      "sourceName": "handwear-l",
+      "file": "03_handwear_l.png",
+      "category": "accessory",
+      "group": "body",
+      "role": "handwear_left",
+      "bbox": [
+        412,
+        152,
+        596,
+        602
+      ],
+      "bytes": 68156
+    },
+    {
+      "z": 40,
+      "sourceName": "handwear-r",
+      "file": "04_handwear_r.png",
+      "category": "accessory",
+      "group": "body",
+      "role": "handwear_right",
+      "bbox": [
+        171,
+        152,
+        357,
+        602
+      ],
+      "bytes": 69312
+    },
+    {
+      "z": 50,
+      "sourceName": "footwear",
+      "file": "05_footwear.png",
+      "category": "body",
+      "group": "body",
+      "role": "footwear",
+      "bbox": [
+        350,
+        659,
+        417,
+        765
+      ],
+      "bytes": 20551
+    },
+    {
+      "z": 60,
+      "sourceName": "bottomwear",
+      "file": "06_bottomwear.png",
+      "category": "body",
+      "group": "body",
+      "role": "bottomwear",
+      "bbox": [
+        207,
+        246,
+        558,
+        712
+      ],
+      "bytes": 185839
+    },
+    {
+      "z": 70,
+      "sourceName": "neck",
+      "file": "07_neck.png",
+      "category": "body",
+      "group": "body",
+      "role": "neck",
+      "bbox": [
+        369,
+        100,
+        399,
+        146
+      ],
+      "bytes": 4815
+    },
+    {
+      "z": 80,
+      "sourceName": "topwear",
+      "file": "08_topwear.png",
+      "category": "body",
+      "group": "body",
+      "role": "topwear",
+      "bbox": [
+        337,
+        129,
+        432,
+        249
+      ],
+      "bytes": 27592
+    },
+    {
+      "z": 90,
+      "sourceName": "eyebrow-l",
+      "file": "09_eyebrow_l.png",
+      "category": "head",
+      "group": "head",
+      "role": "eyebrow",
+      "bbox": [
+        394,
+        75,
+        410,
+        78
+      ],
+      "bytes": 2557
+    },
+    {
+      "z": 100,
+      "sourceName": "face",
+      "file": "10_face.png",
+      "category": "head",
+      "group": "head",
+      "role": "face",
+      "bbox": [
+        350,
+        33,
+        420,
+        129
+      ],
+      "bytes": 12609
+    },
+    {
+      "z": 110,
+      "sourceName": "nose",
+      "file": "11_nose.png",
+      "category": "head",
+      "group": "head",
+      "role": "nose",
+      "bbox": [
+        383,
+        100,
+        386,
+        104
+      ],
+      "bytes": 2497
+    },
+    {
+      "z": 120,
+      "sourceName": "mouth",
+      "file": "12_mouth.png",
+      "category": "mouth",
+      "group": "head",
+      "role": "mouth",
+      "bbox": [
+        381,
+        114,
+        389,
+        116
+      ],
+      "bytes": 2465
+    },
+    {
+      "z": 130,
+      "sourceName": "eyewhite-r",
+      "file": "13_eyewhite_r.png",
+      "category": "eyes",
+      "group": "head",
+      "role": "eye_right",
+      "bbox": [
+        358,
+        87,
+        374,
+        100
+      ],
+      "bytes": 3131
+    },
+    {
+      "z": 140,
+      "sourceName": "eyewhite-l",
+      "file": "14_eyewhite_l.png",
+      "category": "eyes",
+      "group": "head",
+      "role": "eye_left",
+      "bbox": [
+        395,
+        87,
+        411,
+        101
+      ],
+      "bytes": 3126
+    },
+    {
+      "z": 150,
+      "sourceName": "eyebrow-r",
+      "file": "15_eyebrow_r.png",
+      "category": "head",
+      "group": "head",
+      "role": "eyebrow",
+      "bbox": [
+        356,
+        75,
+        375,
+        80
+      ],
+      "bytes": 2561
+    },
+    {
+      "z": 160,
+      "sourceName": "ears-l",
+      "file": "16_ears_l.png",
+      "category": "head",
+      "group": "head",
+      "role": "ear",
+      "bbox": [
+        404,
+        90,
+        425,
+        113
+      ],
+      "bytes": 3782
+    },
+    {
+      "z": 170,
+      "sourceName": "eyelash-l",
+      "file": "17_eyelash_l.png",
+      "category": "eyes",
+      "group": "head",
+      "role": "eye_left",
+      "bbox": [
+        394,
+        84,
+        415,
+        99
+      ],
+      "bytes": 3242
+    },
+    {
+      "z": 180,
+      "sourceName": "ears-r",
+      "file": "18_ears_r.png",
+      "category": "head",
+      "group": "head",
+      "role": "ear",
+      "bbox": [
+        342,
+        90,
+        363,
+        113
+      ],
+      "bytes": 3822
+    },
+    {
+      "z": 190,
+      "sourceName": "eyelash-r",
+      "file": "19_eyelash_r.png",
+      "category": "eyes",
+      "group": "head",
+      "role": "eye_right",
+      "bbox": [
+        353,
+        84,
+        376,
+        100
+      ],
+      "bytes": 3220
+    },
+    {
+      "z": 200,
+      "sourceName": "irides-r",
+      "file": "20_irides_r.png",
+      "category": "eyes",
+      "group": "head",
+      "role": "eye_right",
+      "bbox": [
+        362,
+        87,
+        373,
+        99
+      ],
+      "bytes": 2960
+    },
+    {
+      "z": 210,
+      "sourceName": "irides-l",
+      "file": "21_irides_l.png",
+      "category": "eyes",
+      "group": "head",
+      "role": "eye_left",
+      "bbox": [
+        396,
+        87,
+        407,
+        99
+      ],
+      "bytes": 2975
+    },
+    {
+      "z": 220,
+      "sourceName": "headwear",
+      "file": "22_headwear.png",
+      "category": "accessory",
+      "group": "head",
+      "role": "headwear",
+      "bbox": [
+        329,
+        59,
+        438,
+        86
+      ],
+      "bytes": 4220
+    },
+    {
+      "z": 230,
+      "sourceName": "front hair",
+      "file": "23_front_hair.png",
+      "category": "hair",
+      "group": "head",
+      "role": "front_hair",
+      "bbox": [
+        335,
+        24,
+        432,
+        161
+      ],
+      "bytes": 22879
+    }
+  ],
+  "sizes": {
+    "01_back_hair.png": 415565,
+    "02_legwear.png": 25631,
+    "03_handwear_l.png": 68156,
+    "04_handwear_r.png": 69312,
+    "05_footwear.png": 20551,
+    "06_bottomwear.png": 185839,
+    "07_neck.png": 4815,
+    "08_topwear.png": 27592,
+    "09_eyebrow_l.png": 2557,
+    "10_face.png": 12609,
+    "11_nose.png": 2497,
+    "12_mouth.png": 2465,
+    "13_eyewhite_r.png": 3131,
+    "14_eyewhite_l.png": 3126,
+    "15_eyebrow_r.png": 2561,
+    "16_ears_l.png": 3782,
+    "17_eyelash_l.png": 3242,
+    "18_ears_r.png": 3822,
+    "19_eyelash_r.png": 3220,
+    "20_irides_r.png": 2960,
+    "21_irides_l.png": 2975,
+    "22_headwear.png": 4220,
+    "23_front_hair.png": 22879
+  },
+  "warnings": [
+    "face 图层含烘焙眼睛：blink/eyeFollow 关闭",
+    "see-through 图层存在重复/重叠像素；顺序敏感",
+    "未生成 model3.json / .moc3 / .cmo3"
+  ],
+  "postProcess": {
+    "faceFile": "10_face_with_eyes.png",
+    "derivedFrom": [
+      "10_face.png",
+      "13_eyewhite_r.png",
+      "14_eyewhite_l.png",
+      "17_eyelash_l.png",
+      "19_eyelash_r.png",
+      "20_irides_r.png",
+      "21_irides_l.png"
+    ],
+    "disabledLayers": [
+      "eyelash-l",
+      "eyelash-r",
+      "eyewhite-l",
+      "eyewhite-r",
+      "irides-l",
+      "irides-r"
+    ],
+    "note": "原始 10_face.png 不含眼睛；把 6 个眼部层合成为 10_face_with_eyes.png，运行时禁用 6 个叠加层。"
+  }
+}
