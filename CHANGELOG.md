@@ -7,7 +7,12 @@
 ### 新增
 
 - `tests/`：Node 内置测试运行器的离线功能测试（API 请求/流式解析/错误映射、TTS 纯函数、
-  识海维护的周清/月清/归档、子进程登记、识海搜索），共 37 个用例。
+  识海维护的周清/月清/归档、子进程登记、识海搜索、契约一致性），共 43 个用例。
+- CI：`.github/workflows/verify.yml`（push / PR 到 main 时自动运行 `npm test` 与两个 Live2D 静态验收）；
+  新增 Issue 模板（任务 / 缺陷）与 PR 模板。
+- 文档：`docs/DEFENSE_GUIDE.md`（答辩/口述准备稿）、`.evidence/2026-12-22-a2-git-restore.md`（`git restore` 受控恢复演示）。
+- 契约测试顺手修复两处文档/Schema 漂移：`chat.schema.json` 错误码补上 `no_base_url`、`no_model`；
+  `docs/CONTRACTS.md` 写明 `factsKeepDeep=550` 与 `loopsKeep` 上限。
 - 识海搜索升级：忽略大小写与常见标点、空格分隔多关键词 AND，并统一「事实 / 未完成 / 时间线」三个标签页；
   经 `feat/plan-a-token-and` 与 `feat/plan-b-bigram-fuzzy` 两方案同基准对比后，由作者选择方案 A 合入
   （合并提交 `03b1a5a`；记录见 `docs/experiments/2026-12-22-memory-search.md`）。

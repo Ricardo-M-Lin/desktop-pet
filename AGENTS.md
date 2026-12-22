@@ -37,6 +37,7 @@ npm run validate:fullbody
   [`docs/PACKAGING.md`](docs/PACKAGING.md)。
 - 打包：`npm run dist`（electron-builder）或 `npm run pack:portable-folder`（便携目录）。
 - 如果 Electron 二进制下载卡住，先设置国内镜像 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/`。
+- CI：`.github/workflows/verify.yml` 在 push / PR 到 `main` 时自动运行 `npm test` 与两个静态验收。
 
 ## 目录地图
 
@@ -53,7 +54,8 @@ npm run validate:fullbody
 | `src/` | 渲染层：`chat/`（对话/小屋入口/游戏）、`house/`、桌宠页面与 `rig.js` |
 | `src/chat/assets/live2d/` | 半身 / 全身分层 PNG 与 manifest（当前默认预览方案） |
 | `scripts/` | 素材处理、打包脚本、`validate-live2d-call.js`、`validate-fullbody-rig.js` |
-| `tests/` | `node:test` 离线功能测试（API、TTS 纯函数、识海维护、子进程登记、识海搜索） |
+| `tests/` | `node:test` 离线功能测试（API、TTS 纯函数、识海维护、子进程登记、识海搜索、契约一致性） |
+| `.github/` | CI（`workflows/verify.yml`）、Issue 模板与 PR 模板 |
 | `docs/` | 进度、打包、Live2D 导出、契约、复盘、来源许可 |
 | `schemas/` | 设置、聊天消息、识海数据的 JSON Schema |
 | `.evidence/` | 五阶段 AI 协作工单模板与真实任务记录 |

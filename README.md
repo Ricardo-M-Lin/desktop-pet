@@ -1,5 +1,7 @@
 # 桌宠项目
 
+[![verify](https://github.com/Ricardo-M-Lin/desktop-pet/actions/workflows/verify.yml/badge.svg)](https://github.com/Ricardo-M-Lin/desktop-pet/actions/workflows/verify.yml)
+
 ## 下载
 
 - 安装版：[GitHub Releases](https://github.com/Ricardo-M-Lin/desktop-pet/releases/latest)（Windows x64，约 132 MB）
@@ -43,7 +45,7 @@ npm start
 ## 测试与验证
 
 ```bash
-npm test                 # 37 个离线功能测试（node:test，不联网、不需要 API Key）
+npm test                 # 43 个离线功能测试（node:test，不联网、不需要 API Key）
 npm run verify           # 功能测试 + 两个 Live2D 静态验收脚本
 npm run validate:live2d  # 半身 V2：21 层 PNG、manifest 与通话页接线
 npm run validate:fullbody # 全身：23 个 768×768 图层与 manifest
@@ -54,7 +56,9 @@ npm run validate:fullbody # 全身：23 个 768×768 图层与 manifest
 - `tests/tts.test.cjs`：音色/语速边界、Markdown 朗读文本清洗、本机语音路径。
 - `tests/children.test.cjs`：后台子进程登记表的登记、退出清理与非法输入。
 - `tests/memory-search.test.cjs`：识海搜索（忽略大小写/标点、空格多关键词 AND、空查询、过滤与页面接线）。
+- `tests/contracts.test.cjs`：契约一致性（Schema 字段 vs `DEFAULT_SETTINGS`、音色枚举、错误码、preload IPC 通道、识海维护常量）。
 - 手工验收清单见 [`AGENTS.md`](AGENTS.md)。
+- CI：[`.github/workflows/verify.yml`](.github/workflows/verify.yml) 在 push / PR 到 `main` 时自动跑 `npm test` 与两个静态验收。
 
 ## 范围与「三不原则」
 
@@ -86,7 +90,9 @@ npm run validate:fullbody # 全身：23 个 768×768 图层与 manifest
 - 协作者 / AI 约定与验收清单：[`AGENTS.md`](AGENTS.md)
 - 接口契约（IPC、设置、对话、识海、TTS）：[`docs/CONTRACTS.md`](docs/CONTRACTS.md) 与 [`schemas/`](schemas/)
 - 工程复盘：[`docs/RETROSPECTIVE.md`](docs/RETROSPECTIVE.md)
-- 五阶段 AI 协作证据链：[`.evidence/`](.evidence/)（模板 + 本次课程补齐任务记录）
+- 答辩 / 口述准备稿：[`docs/DEFENSE_GUIDE.md`](docs/DEFENSE_GUIDE.md)
+- 方案对比实验记录：[`docs/experiments/2026-12-22-memory-search.md`](docs/experiments/2026-12-22-memory-search.md)
+- 五阶段 AI 协作证据链：[`.evidence/`](.evidence/)（模板 + 真实任务记录）
 - 更新记录：[`CHANGELOG.md`](CHANGELOG.md)
 
 本项目由作者与 AI 工具协作完成：作者负责目标、范围取舍、运行验证与最终交付决定；AI 辅助编写代码、测试与文档。

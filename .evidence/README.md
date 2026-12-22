@@ -22,6 +22,7 @@
 |---|---|---|---|
 | 2026-12-22 | [2026-12-22-course-gap-fill.md](2026-12-22-course-gap-fill.md) 按课程标准补齐缺失的工程材料 | 方案、变更、测试已记录；**Human Review / Final Verdict 待本人确认签字** | `7d4ce5a`、`5a1c4a5`、`8490b1c` 及本工单提交 |
 | 2026-12-22 | [2026-12-22-a3-memory-search.md](2026-12-22-a3-memory-search.md) 识海搜索 A3 两方案分支对比 | 双分支实现、统一基准、作者选择方案 A 并合入已记录；**Human Review 勾选与签字待本人补齐** | `87f54d4`、`cfdd7c2`、`03b1a5a` |
+| 2026-12-22 | [2026-12-22-a2-git-restore.md](2026-12-22-a2-git-restore.md) 受控恢复练习（A2，AI 在一次性分支上演示 `git restore`） | 真实命令输出已记录，main 未被改动；**本人复做、Human Review 与签字待补齐** | 练习分支已删除，无提交 |
 | — | [task-template.md](task-template.md) 空白模板 | — | — |
 
 ## 还建议补录的真实历史任务（请本人补 Human Review / Final Verdict）
