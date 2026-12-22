@@ -53,7 +53,7 @@
         "message": { "type": "string" },
         "code": {
           "type": "string",
-          "enum": ["no_key", "no_messages", "timeout", "aborted", "empty", "network", "http_error", "bad_response", "api_error", "error"]
+          "enum": ["no_key", "no_base_url", "no_model", "no_messages", "timeout", "aborted", "empty", "network", "http_error", "bad_response", "api_error", "error"]
         },
         "status": { "type": "integer", "minimum": 0 },
         "partial": { "type": "string" },
