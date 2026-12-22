@@ -7,7 +7,10 @@
 ### 新增
 
 - `tests/`：Node 内置测试运行器的离线功能测试（API 请求/流式解析/错误映射、TTS 纯函数、
-  识海维护的周清/月清/归档、子进程登记），共 30 个用例。
+  识海维护的周清/月清/归档、子进程登记、识海搜索），共 37 个用例。
+- 识海搜索升级：忽略大小写与常见标点、空格分隔多关键词 AND，并统一「事实 / 未完成 / 时间线」三个标签页；
+  经 `feat/plan-a-token-and` 与 `feat/plan-b-bigram-fuzzy` 两方案同基准对比后，由作者选择方案 A 合入
+  （合并提交 `03b1a5a`；记录见 `docs/experiments/2026-12-22-memory-search.md`）。
 - `package.json` 脚本：`npm test`、`npm run validate:live2d`、`npm run validate:fullbody`、`npm run verify`。
 - `AGENTS.md`（main 分支现行版）、`PRD.md`、`docs/CONTRACTS.md`（契约 v2.0）、`schemas/`（4 个 JSON Schema）。
 - `docs/SOURCES.md`、`LICENSE`（MIT，仅覆盖自有代码与文档）、`docs/RETROSPECTIVE.md`。

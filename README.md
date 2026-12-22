@@ -43,7 +43,7 @@ npm start
 ## 测试与验证
 
 ```bash
-npm test                 # 30 个离线功能测试（node:test，不联网、不需要 API Key）
+npm test                 # 37 个离线功能测试（node:test，不联网、不需要 API Key）
 npm run verify           # 功能测试 + 两个 Live2D 静态验收脚本
 npm run validate:live2d  # 半身 V2：21 层 PNG、manifest 与通话页接线
 npm run validate:fullbody # 全身：23 个 768×768 图层与 manifest
@@ -53,6 +53,7 @@ npm run validate:fullbody # 全身：23 个 768×768 图层与 manifest
 - `tests/shihai-maintenance.test.cjs`：识海重要性打分、去重、周清/月清、归档、手动清空与损坏文件回退。
 - `tests/tts.test.cjs`：音色/语速边界、Markdown 朗读文本清洗、本机语音路径。
 - `tests/children.test.cjs`：后台子进程登记表的登记、退出清理与非法输入。
+- `tests/memory-search.test.cjs`：识海搜索（忽略大小写/标点、空格多关键词 AND、空查询、过滤与页面接线）。
 - 手工验收清单见 [`AGENTS.md`](AGENTS.md)。
 
 ## 范围与「三不原则」
@@ -119,6 +120,7 @@ npm run validate:fullbody # 全身：23 个 768×768 图层与 manifest
 - 配置沿用旧版对话窗的数据（首次启动自动迁移）
 - 点头像打开快捷菜单：视频通话 / 更换性格 / 记忆 / 声音 / 设置
 - 「记忆」打开识海面板：默认是**星云图**（每条记忆一颗星，拖动平移、滚轮缩放、悬停看内容、点开可删），另含事实 / 未完成 / 时间线 / 自我 / 语气分类视图
+- 识海搜索：忽略大小写与常见标点，空格分隔多个关键词（全部命中才算），「事实 / 未完成 / 时间线」三个标签页统一支持；实现与两方案取舍见 `docs/experiments/2026-12-22-memory-search.md`
 
 ## 替换待机动画
 

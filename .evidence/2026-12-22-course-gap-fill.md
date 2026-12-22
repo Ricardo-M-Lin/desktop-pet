@@ -145,7 +145,7 @@ exit=0
 
 1. 在 GitHub 上确认本次提交；若需要评审流程，请同学/老师做一次真实的 PR Review（AI 不代评）。
 2. 本机按 AGENTS.md 手工验收清单跑一次 `npm start`，确认修改未影响运行。
-3. A3：两条特性分支做一次真实方案对比（当前仓库没有 `feat/plan-a` / `feat/plan-b` 的对比证据）。
+3. ~~A3：两条特性分支做一次真实方案对比~~（已于 2026-12-22 补做：`feat/plan-a-token-and` 与 `feat/plan-b-bigram-fuzzy` 对比，作者选择方案 A 合入 `03b1a5a`；见 `.evidence/2026-12-22-a3-memory-search.md`）。
 4. A2：补一次真实的 `git restore` 单文件受控恢复练习记录。
 5. A5：开 Issue、发起一次带人工评审的合并请求，并处理旧 PR #1。
 6. A7：补写 `docs/RETROSPECTIVE.md` 第八节「本人补充」并用自己的话确认全文。

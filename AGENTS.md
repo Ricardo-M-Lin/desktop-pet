@@ -53,7 +53,7 @@ npm run validate:fullbody
 | `src/` | 渲染层：`chat/`（对话/小屋入口/游戏）、`house/`、桌宠页面与 `rig.js` |
 | `src/chat/assets/live2d/` | 半身 / 全身分层 PNG 与 manifest（当前默认预览方案） |
 | `scripts/` | 素材处理、打包脚本、`validate-live2d-call.js`、`validate-fullbody-rig.js` |
-| `tests/` | `node:test` 离线功能测试（API、TTS 纯函数、识海维护、子进程登记） |
+| `tests/` | `node:test` 离线功能测试（API、TTS 纯函数、识海维护、子进程登记、识海搜索） |
 | `docs/` | 进度、打包、Live2D 导出、契约、复盘、来源许可 |
 | `schemas/` | 设置、聊天消息、识海数据的 JSON Schema |
 | `.evidence/` | 五阶段 AI 协作工单模板与真实任务记录 |
