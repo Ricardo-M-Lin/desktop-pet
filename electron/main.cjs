@@ -1,4 +1,4 @@
-﻿const path = require("node:path");
+const path = require("node:path");
 const http = require("node:http");
 const fs = require("node:fs");
 const { app, BrowserWindow, Menu, screen, dialog, protocol } = require("electron");
@@ -381,7 +381,7 @@ function createPetWindow() {
   const contextMenu = Menu.buildFromTemplate([
     { label: "待机（右下角，不自动走动）", click: () => parkInIdle(workArea, width) },
     { label: "恢复自动行走", click: resumeAutoWalk },
-    { label: "进入樱花宅邸", click: () => house.open() },
+    { label: "进入樱花宅邸 · 晴庭", click: () => house.open() },
     { label: "打开绘梨衣对话", click: () => openChatWindow(false) },
     { label: "视频通话", click: () => openChatWindow(true) },
     { type: "separator" },

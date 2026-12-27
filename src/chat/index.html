@@ -71,7 +71,10 @@
         <circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16h.01" />
       </symbol>
       <symbol id="i-game" viewBox="0 0 24 24">
-        <path d="M7.2 7h9.6a5 5 0 0 1 4.9 6l-.7 3.1a2.6 2.6 0 0 1-4.5 1.3L14.6 15H9.4l-1.9 2.4a2.6 2.6 0 0 1-4.5-1.3L2.3 13a5 5 0 0 1 4.9-6Zm.3 3.2v1.6H6v-1.6h1.5Zm-.75 3.9v1.3H8v-1.3H6.75ZM16.5 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm-2.4-1.6a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z" />
+        <rect x="3.2" y="3.2" width="17.6" height="17.6" rx="3.2" />
+        <path d="M9.3 3.4v17.2M14.7 3.4v17.2M3.4 9.3h17.2M3.4 14.7h17.2" />
+        <circle cx="9.3" cy="9.3" r="1.55" fill="currentColor" stroke="none" />
+        <circle cx="14.7" cy="14.7" r="1.55" fill="currentColor" stroke="none" />
       </symbol>
       <symbol id="i-phone" viewBox="0 0 24 24">
         <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.6a2 2 0 0 1-.5 2.1L8.1 9.6a16 16 0 0 0 6.3 6.3l1.2-1.1a2 2 0 0 1 2.1-.5c.8.3 1.7.5 2.6.6a2 2 0 0 1 1.7 2Z" />
@@ -110,10 +113,10 @@
           </div>
         </div>
         <div class="window-actions">
-          <button class="icon-btn" id="btn-games" type="button" title="小游戏">
+          <button class="icon-btn" id="btn-games" type="button" title="和绘梨衣对弈" aria-label="和绘梨衣对弈">
             <svg class="ico"><use href="#i-game"></use></svg>
           </button>
-          <button class="icon-btn" id="btn-home" type="button" title="进入樱花宅邸" aria-label="进入樱花宅邸">
+          <button class="icon-btn" id="btn-home" type="button" title="进入樱花宅邸 · 晴庭" aria-label="进入樱花宅邸 · 晴庭">
             <svg class="ico"><use href="#i-home"></use></svg>
           </button>
           <button class="icon-btn" id="btn-call" type="button" title="视频通话">
@@ -531,50 +534,106 @@
 
 
       <div class="games-modal" id="games" hidden>
-        <div class="games-shell">
+        <div class="games-shell" id="games-shell" role="dialog" aria-modal="true" aria-labelledby="games-title">
           <header class="games-head">
             <div>
-              <div class="games-title">小游戏</div>
-              <div class="games-sub">和她一起消磨时间</div>
+              <div class="games-title" id="games-title">和绘梨衣对弈</div>
+              <div class="games-sub" id="games-sub">挑一盘，落子无悔</div>
             </div>
             <button class="memory-close" id="games-close" type="button" aria-label="关闭">×</button>
           </header>
 
-          <div class="games-rules" id="games-rules" hidden>
-            <div class="rules-card">
-              <h3 id="rules-title">玩法</h3>
-              <div class="rules-body" id="rules-body"></div>
-              <button class="rules-start" id="rules-start" type="button">开始</button>
-            </div>
-          </div>
-
           <div class="games-menu" id="games-menu">
-            <button class="game-card" type="button" data-game="fight">
-              <span class="game-emoji">⚔</span>
-              <span class="game-name">街头对决</span>
-              <span class="game-desc">她是对手，三局两胜</span>
-              <span class="game-rules-mini">← → 移动 · ↑ 跳 · J/K/L 出拳踢击 · 空格防御 · U 必杀</span>
+            <button class="game-card" type="button" data-game="xiangqi">
+              <span class="game-emoji game-emoji-xq" aria-hidden="true">帥</span>
+              <span class="game-card-body">
+                <span class="game-name">中国象棋</span>
+                <span class="game-desc">楚河汉界，红先黑后<br />你执红，她执黑</span>
+              </span>
+              <span class="game-go" aria-hidden="true">›</span>
             </button>
-            <button class="game-card" type="button" data-game="notebook">
-              <span class="game-emoji">✎</span>
-              <span class="game-name">小本子</span>
-              <span class="game-desc">她不开口，只能写字</span>
-              <span class="game-rules-mini">5 张字条 · 3 颗心 · 选错她会沉默</span>
+            <button class="game-card" type="button" data-game="weiqi">
+              <span class="game-emoji game-emoji-wq" aria-hidden="true"><i></i><i></i></span>
+              <span class="game-card-body">
+                <span class="game-name">围棋</span>
+                <span class="game-desc">黑白之间，围地为胜<br />你执黑，她执白</span>
+              </span>
+              <span class="game-go" aria-hidden="true">›</span>
             </button>
+            <p class="games-tip">点选棋子或交叉点落子 · 绘梨衣会认真陪你下完</p>
           </div>
 
-          <div class="games-stage" id="games-stage" hidden>
-            <canvas id="fight-canvas"></canvas>
-            <div class="fight-hint" id="fight-hint"></div>
-            <button class="rules-btn" id="fight-rules-btn" type="button">规则 H</button>
-          </div>
+          <section class="game-view" id="xiangqi-view" hidden aria-label="中国象棋">
+            <div class="game-top">
+              <button class="game-back" id="xiangqi-back" type="button">← 换一局</button>
+              <span class="game-view-title">中国象棋</span>
+              <div class="diff-row" role="group" aria-label="难度">
+                <button class="diff-btn" type="button" data-xq-diff="easy">简单</button>
+                <button class="diff-btn active" type="button" data-xq-diff="normal">普通</button>
+                <button class="diff-btn" type="button" data-xq-diff="hard">困难</button>
+              </div>
+            </div>
+            <div class="game-statusbar">
+              <span class="side-chip red active" id="xq-chip-red"><i></i>你 · 红</span>
+              <span class="game-status" id="xq-status" aria-live="polite">轮到你走棋</span>
+              <span class="side-chip black" id="xq-chip-black"><i></i>她 · 黑</span>
+            </div>
+            <div class="board-wrap xq-wrap">
+              <canvas id="xq-board" aria-label="中国象棋棋盘"></canvas>
+              <div class="game-result" id="xq-result" hidden></div>
+            </div>
+            <div class="game-actions">
+              <button class="chip-btn" id="xq-new" type="button">新对局</button>
+              <button class="chip-btn" id="xq-undo" type="button">悔棋</button>
+              <button class="chip-btn" id="xq-resign" type="button">认输</button>
+              <button class="chip-btn" id="xq-rules-btn" type="button">规则</button>
+            </div>
+          </section>
 
-          <div class="games-notebook" id="games-notebook" hidden>
-            <div class="notebook-paper" id="notebook-paper"></div>
-            <div class="notebook-timer"><div id="notebook-timerfill"></div></div>
-            <div class="notebook-options" id="notebook-options"></div>
-            <div class="notebook-meta" id="notebook-meta"></div>
-            <button class="rules-btn notebook-rules-btn" id="notebook-rules-btn" type="button">规则 H</button>
+          <section class="game-view" id="weiqi-view" hidden aria-label="围棋">
+            <div class="game-top">
+              <button class="game-back" id="weiqi-back" type="button">← 换一局</button>
+              <span class="game-view-title">围棋</span>
+              <div class="diff-row" role="group" aria-label="难度">
+                <button class="diff-btn" type="button" data-wq-diff="easy">简单</button>
+                <button class="diff-btn active" type="button" data-wq-diff="normal">普通</button>
+                <button class="diff-btn" type="button" data-wq-diff="hard">困难</button>
+              </div>
+            </div>
+            <div class="game-statusbar">
+              <span class="side-chip black active" id="wq-chip-black"><i></i>你 · 黑</span>
+              <span class="game-status" id="wq-status" aria-live="polite">轮到你落子</span>
+              <span class="side-chip white" id="wq-chip-white"><i></i>她 · 白</span>
+            </div>
+            <div class="wq-tools">
+              <div class="size-row" role="group" aria-label="棋盘路数">
+                <button class="size-btn active" type="button" data-wq-size="9">9 路</button>
+                <button class="size-btn" type="button" data-wq-size="13">13 路</button>
+                <button class="size-btn" type="button" data-wq-size="19">19 路</button>
+              </div>
+              <span class="wq-info" id="wq-info">提子 你 0 · 她 0</span>
+            </div>
+            <div class="board-wrap wq-wrap">
+              <canvas id="wq-board" aria-label="围棋棋盘"></canvas>
+              <div class="game-result" id="wq-result" hidden></div>
+            </div>
+            <div class="game-actions">
+              <button class="chip-btn" id="wq-new" type="button">新对局</button>
+              <button class="chip-btn" id="wq-undo" type="button">悔棋</button>
+              <button class="chip-btn" id="wq-pass" type="button">停一手</button>
+              <button class="chip-btn" id="wq-resign" type="button">认输</button>
+              <button class="chip-btn" id="wq-rules-btn" type="button">规则</button>
+            </div>
+          </section>
+
+          <div class="game-rules" id="game-rules" hidden>
+            <div class="rules-card">
+              <div class="rules-head">
+                <h3 id="rules-title">玩法</h3>
+                <button class="rules-close" id="rules-close" type="button" aria-label="关闭">×</button>
+              </div>
+              <div class="rules-body" id="rules-body"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -584,6 +643,8 @@
 
     <script src="./personas.js"></script>
     <script src="./app.js"></script>
+    <script src="./game-xiangqi.js"></script>
+    <script src="./game-go.js"></script>
     <script src="./games.js"></script>
   </body>
 </html>

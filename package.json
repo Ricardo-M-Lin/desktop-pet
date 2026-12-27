@@ -19,6 +19,9 @@
     "appId": "com.linjunxin.eripet",
     "productName": "绘梨衣桌宠",
     "asar": true,
+    "extraResources": [
+      { "from": "unity-house", "to": "unity-house" }
+    ],
     "files": [
       "electron/**/*",
       "src/**/*",

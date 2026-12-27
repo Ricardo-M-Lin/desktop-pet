@@ -1,1428 +1,1356 @@
-﻿/* ------------------------------------------------------------------ */
-/* 小游戏：格斗 + 小本子                                               */
 /* ------------------------------------------------------------------ */
+/* 对弈界面：中国象棋 / 围棋                                            */
+/* 依赖 game-xiangqi.js（XiangqiEngine）与 game-go.js（GoEngine）        */
+/* ------------------------------------------------------------------ */
+(function () {
+  "use strict";
 
-const GAME_ASSETS = {
-  char: "../assets/eri-avatar.png",
-  charLoaded: false,
-};
+  const XQ = window.XiangqiEngine;
+  const GO = window.GoEngine;
+  if (!XQ || !GO) {
+    console.warn("对弈引擎脚本未加载");
+    return;
+  }
 
+  const PREF_KEY = "eri.games.prefs.v1";
+  const XQ_W = 332;
+  const XQ_H = 370;
+  const XQ_PAD_X = 32;
+  const XQ_PAD_Y = 31;
+  const XQ_CX = (XQ_W - XQ_PAD_X * 2) / 8;
+  const XQ_CY = (XQ_H - XQ_PAD_Y * 2) / 9;
+  const XQ_R = 14.4;
 
+  const GO_CANVAS = 330;
+  const GO_BLACK = GO.BLACK;
+  const GO_WHITE = GO.WHITE;
 
-function gameRandom(n) {
-  return Math.floor(Math.random() * n);
-}
-
-function loadGameAssets() {
-  if (GAME_ASSETS.charLoaded) return;
-  const img = new Image();
-  img.src = GAME_ASSETS.char;
-  img.onload = () => {
-    GAME_ASSETS.charImg = img;
-    GAME_ASSETS.charLoaded = true;
+  const XQ_CHARS = {
+    red: { 1: "帥", 2: "仕", 3: "相", 4: "馬", 5: "車", 6: "炮", 7: "兵" },
+    black: { 1: "將", 2: "士", 3: "象", 4: "馬", 5: "車", 6: "砲", 7: "卒" },
   };
-}
 
-function openGames() {
-  const modal = document.getElementById("games");
-  if (!modal) return;
-  modal.hidden = false;
-  showGamesMenu();
-  loadGameAssets();
-}
-
-function closeGames() {
-  const modal = document.getElementById("games");
-  if (modal) modal.hidden = true;
-  stopFight();
-}
-
-function showGamesMenu() {
-  stopFight();
-  const menu = document.getElementById("games-menu");
-  const stage = document.getElementById("games-stage");
-  const nb = document.getElementById("games-notebook");
-  if (menu) menu.hidden = false;
-  if (stage) stage.hidden = true;
-  if (nb) nb.hidden = true;
-}
-
-const FIGHT = {
-  canvas: null,
-  ctx: null,
-  raf: 0,
-  running: false,
-  keys: {},
-  keysBound: false,
-  W: 900,
-  H: 480,
-  hitstop: 0,
-  shake: 0,
-  particles: [],
-  floaters: [],
-  round: 1,
-  wins: [0, 0],
-  timer: 60,
-  over: false,
-  result: "",
-  banner: null,
-  player: null,
-  ai: null,
-  lastTime: 0,
-  superP1: 0,
-  superP2: 0,
-  paused: false,
-  difficulty: "normal",
-};
-
-const NOTEBOOK = {
-  step: 0,
-  score: 0,
-  hearts: 3,
-  favor: 50,
-  lines: [],
-  current: null,
-  deck: [],
-  timer: 25,
-  deadline: 0,
-  tick: null,
-  finished: false,
-};
-
-/* ---------------------------- 格斗 ---------------------------- */
-
-
-
-
-const ATTACKS = {
-  jab: { startup: 4, active: 3, recovery: 7, damage: 4, range: 62, meter: 8, sound: "whiff" },
-  heavy: { startup: 9, active: 4, recovery: 13, damage: 10, range: 78, meter: 12, sound: "whiff" },
-  kick: { startup: 8, active: 5, recovery: 11, damage: 8, range: 92, meter: 10, sound: "whiff" },
-};
-
-const AI_LEVELS = {
-  easy: { reaction: 300, block: 0.12, aggr: 0.35, name: "简单" },
-  normal: { reaction: 190, block: 0.3, aggr: 0.6, name: "普通" },
-  hard: { reaction: 120, block: 0.52, aggr: 0.85, name: "困难" },
-};
-
-const SPRITE = { video: null, ready: false };
-
-const SND = {
-  ctx: null,
-  on: true,
-  ensure() {
-    if (!this.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) this.ctx = new AC();
-    }
-    if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
-    return this.ctx;
-  },
-  blip(freq, dur, type, gain) {
-    if (!this.on) return;
-    const ctx = this.ensure();
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = type || "square";
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.4), ctx.currentTime + dur);
-    g.gain.setValueAtTime(gain || 0.08, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-    osc.connect(g).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + dur);
-  },
-  hit(heavy) { this.blip(heavy ? 150 : 220, heavy ? 0.16 : 0.1, "square", heavy ? 0.12 : 0.08); },
-  block() { this.blip(520, 0.08, "triangle", 0.05); },
-  whiff() { this.blip(900, 0.05, "sine", 0.03); },
-  super() {
-    if (!this.on) return;
-    const ctx = this.ensure();
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(180, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1400, ctx.currentTime + 0.5);
-    g.gain.setValueAtTime(0.001, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + 0.35);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
-    osc.connect(g).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.75);
-  },
-  ko() { this.blip(110, 0.6, "sine", 0.14); },
-};
-
-function initSprite() {
-  if (SPRITE.video) return;
-  const video = document.createElement("video");
-  video.src = "../assets/eri-idle.webm";
-  video.muted = true;
-  video.loop = true;
-  video.playsInline = true;
-  video.style.display = "none";
-  document.body.appendChild(video);
-  video.addEventListener("loadeddata", () => {
-    SPRITE.ready = true;
-    SPRITE.video = video;
-  });
-  video.play().catch(() => {});
-  SPRITE.video = video;
-}
-
-function makeFighter(isAI) {
-  return {
-    isAI,
-    x: isAI ? 690 : 270,
-    y: 0,
-    vx: 0,
-    vy: 0,
-    facing: isAI ? -1 : 1,
-    hp: 100,
-    state: "idle",
-    stateTime: 0,
-    attack: null,
-    attackName: "",
-    attackTime: 0,
-    hasHit: false,
-    blocking: false,
-    hitFlash: 0,
-    walkPhase: Math.random() * 6,
-    aiTimer: 0,
-    combo: 0,
-    comboTimer: 0,
-    dashCd: 0,
-    lastTap: 0,
+  const RULES = {
+    xiangqi: {
+      title: "中国象棋 · 玩法",
+      html:
+        "<p><b>你执红先行，绘梨衣执黑。</b>点自己的棋子选中，再点发亮的落点即可走棋。</p>" +
+        "<ul>" +
+        "<li><em>帅 / 将</em>：九宫内走一步；双方将帅不能在同一列无子相隔（照面）。</li>" +
+        "<li><em>仕 / 士</em>：九宫内斜走一步。</li>" +
+        "<li><em>相 / 象</em>：走「田」，不过河，塞象眼不能走。</li>" +
+        "<li><em>马</em>：走「日」，蹩马腿不能走。</li>" +
+        "<li><em>车</em>：横竖任意步，不能越子。</li>" +
+        "<li><em>炮</em>：走法同车；吃子必须隔一个棋子。</li>" +
+        "<li><em>兵 / 卒</em>：只进不退，过河后可横走一步。</li>" +
+        "</ul>" +
+        "<p>被将死或无棋可走都算负。每步都可以悔棋，悔棋会退回你上一次走棋之前。</p>",
+    },
+    weiqi: {
+      title: "围棋 · 玩法",
+      html:
+        "<p><b>你执黑先行，绘梨衣执白，白方贴 7.5 目。</b>点交叉点落子。</p>" +
+        "<ul>" +
+        "<li><em>气</em>：棋子上下左右相连的空点；整块棋没气就被提走。</li>" +
+        "<li><em>禁入点</em>：落子后自己无气且不能提子的点不能下。</li>" +
+        "<li><em>打劫</em>：刚提回一子的位置，不能立刻提回去。</li>" +
+        "<li><em>停一手</em>：双方连续各停一手即结束，按中国规则数子（子 + 空）。</li>" +
+        "</ul>" +
+        "<p>点「认输」或双方停一手后，会按「棋子 + 围住的空点」数子，白棋另加贴目；终局时盘面上的棋子按活子计算，记得先把该提的子提干净。9 路适合快速来一盘，13 路、19 路更有棋盘感。</p>",
+    },
   };
-}
 
-const G = {
-  W: 960,
-  H: 540,
-  floor: 470,
-  shake: 0,
-  hitstop: 0,
-  ko: 0,
-  slow: 1,
-  superAnim: null,
-  rings: [],
-  sparks: [],
-  dust: [],
-  banner: null,
-  dust2: [],
-};
+  const els = {};
+  const ui = { view: "menu" };
+  let prefs = { xqDiff: "normal", wqDiff: "normal", wqSize: 9 };
+  let xq = null;
+  let wq = null;
 
-function startFight() {
-  const menu = document.getElementById("games-menu");
-  const stage = document.getElementById("games-stage");
-  if (menu) menu.hidden = true;
-  if (stage) stage.hidden = false;
-  initSprite();
-  SND.ensure();
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-  FIGHT.canvas = document.getElementById("fight-canvas");
-  FIGHT.ctx = FIGHT.canvas.getContext("2d");
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  FIGHT.canvas.width = G.W * dpr;
-  FIGHT.canvas.height = G.H * dpr;
-  FIGHT.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  FIGHT.player = makeFighter(false);
-  FIGHT.ai = makeFighter(true);
-  FIGHT.round = 1;
-  FIGHT.wins = [0, 0];
-  FIGHT.timer = 60;
-  FIGHT.over = false;
-  FIGHT.result = "";
-  FIGHT.banner = { text: "ROUND 1", sub: "", time: 100 };
-  FIGHT.hitstop = 0;
-  FIGHT.paused = false;
-  FIGHT.particles = [];
-  FIGHT.floaters = [];
-  FIGHT.superP1 = 0;
-  FIGHT.superP2 = 0;
-  FIGHT.difficulty = FIGHT.difficulty || "normal";
-  G.shake = 0;
-  G.ko = 0;
-  G.slow = 1;
-  G.superAnim = null;
-  G.rings = [];
-  G.sparks = [];
-  G.dust2 = [];
-  G.dust = Array.from({ length: 40 }, () => ({
-    x: Math.random() * G.W,
-    y: Math.random() * G.H,
-    r: Math.random() * 1.4 + 0.3,
-    a: Math.random() * 0.25 + 0.05,
-    s: Math.random() * 0.3 + 0.1,
-  }));
-
-  FIGHT.running = true;
-  FIGHT.lastTime = performance.now();
-
-  bindFightKeys();
-  statusHint("三局两胜 · 打空她的血条 · 按 H 看规则 · 难度：" + AI_LEVELS[FIGHT.difficulty].name);
-  FIGHT.raf = requestAnimationFrame(fightLoop);
-}
-
-function stopFight() {
-  FIGHT.running = false;
-  if (FIGHT.raf) cancelAnimationFrame(FIGHT.raf);
-  FIGHT.raf = 0;
-  if (FIGHT.keysBound) {
-    window.removeEventListener("keydown", fightKeyDown);
-    window.removeEventListener("keyup", fightKeyUp);
-    FIGHT.keysBound = false;
-  }
-}
-
-function bindFightKeys() {
-  if (FIGHT.keysBound) return;
-  window.addEventListener("keydown", fightKeyDown);
-  window.addEventListener("keyup", fightKeyUp);
-  FIGHT.keysBound = true;
-}
-
-function fightKeyDown(event) {
-  if (!FIGHT.running) return;
-  const k = event.key.toLowerCase();
-  if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(k)) event.preventDefault();
-  FIGHT.keys[k] = true;
-  if (k === "u") trySuper(FIGHT.player, "p1");
-  if (k === "r" && FIGHT.over) startFight();
-}
-
-function fightKeyUp(event) {
-  FIGHT.keys[event.key.toLowerCase()] = false;
-}
-
-function statusHint(text) {
-  const el = document.getElementById("fight-hint");
-  if (el) el.textContent = text;
-}
-
-function trySuper(fighter, who) {
-  if (!fighter || FIGHT.over || G.superAnim) return;
-  const meter = who === "p1" ? FIGHT.superP1 : FIGHT.superP2;
-  if (meter < 100) return;
-  if (who === "p1") FIGHT.superP1 = 0;
-  else FIGHT.superP2 = 0;
-  G.superAnim = { t: 0, dur: 64, by: who };
-  SND.super();
-  FIGHT.hitstop = 0;
-}
-
-function resolveSuper() {
-  const who = G.superAnim.by;
-  const from = who === "p1" ? FIGHT.player : FIGHT.ai;
-  const target = who === "p1" ? FIGHT.ai : FIGHT.player;
-  G.shake = 22;
-  damage(target, 28, from, true);
-  G.rings.push({ x: target.x, y: G.floor - 130, r: 10, life: 40, color: "#fff0f3" });
-}
-
-function damage(target, amount, from, superHit) {
-  if (FIGHT.over) return;
-  let dmg = amount;
-  const blocked = target.blocking && !superHit;
-  if (blocked) dmg = Math.round(dmg * 0.22);
-  target.hp = Math.max(0, target.hp - dmg);
-  target.hitFlash = 14;
-  FIGHT.hitstop = superHit ? 14 : blocked ? 3 : 6;
-  G.shake = blocked ? 4 : superHit ? 20 : 8;
-
-  const dir = target.x >= from.x ? 1 : -1;
-  target.vx += dir * (superHit ? 11 : blocked ? 2 : 4.2);
-  if (!blocked) {
-    target.state = "hit";
-    target.stateTime = 0;
-    from.combo += 1;
-    from.comboTimer = 70;
-  }
-  if (blocked) SND.block();
-  else SND.hit(amount >= 10);
-
-  addFloater(target.x, 170, "-" + dmg, blocked ? "#9fd6ff" : "#ffd0d6");
-  spawnSparks(target.x - dir * 10, G.floor - 150, superHit ? 26 : blocked ? 6 : 12, blocked ? "#9fd6ff" : "#ffb3bd");
-  G.rings.push({ x: target.x, y: G.floor - 150, r: 6, life: superHit ? 30 : 18, color: blocked ? "#9fd6ff" : "#ffd0d6" });
-
-  if (target.hp <= 0) endRound(from === FIGHT.player ? 0 : 1);
-}
-
-function spawnSparks(x, y, n, color) {
-  for (let i = 0; i < n; i += 1) {
-    const a = Math.random() * Math.PI * 2;
-    const sp = Math.random() * 8 + 2;
-    G.sparks.push({
-      x, y,
-      vx: Math.cos(a) * sp,
-      vy: Math.sin(a) * sp - 1,
-      life: 24 + Math.random() * 18,
-      color,
-      size: Math.random() * 3 + 1,
-    });
-  }
-}
-
-function addFloater(x, y, text, color) {
-  FIGHT.floaters.push({ x, y, text, color, life: 50, vy: -1.6 });
-}
-
-function endRound(winner) {
-  FIGHT.wins[winner] += 1;
-  FIGHT.over = true;
-  G.ko = 110;
-  G.slow = 0.28;
-  SND.ko();
-  const done = FIGHT.wins[winner] >= 2;
-  FIGHT.banner = {
-    text: done ? (winner === 0 ? "YOU WIN" : "SHE WINS") : "K.O.",
-    sub: done ? (winner === 0 ? "按 R 再来一局" : "她合上本子，看了你一眼") : "",
-    time: done ? 9999 : 150,
-  };
-}
-
-function resetRound() {
-  FIGHT.player = makeFighter(false);
-  FIGHT.ai = makeFighter(true);
-  FIGHT.round += 1;
-  FIGHT.timer = 60;
-  FIGHT.over = false;
-  FIGHT.banner = { text: "ROUND " + FIGHT.round, sub: "", time: 90 };
-  FIGHT.particles = [];
-  FIGHT.floaters = [];
-  G.slow = 1;
-  G.ko = 0;
-}
-
-function fightLoop(now) {
-  if (!FIGHT.running) return;
-  if (FIGHT.paused) {
-    FIGHT.lastTime = now;
-    drawFight();
-    FIGHT.raf = requestAnimationFrame(fightLoop);
-    return;
-  }
-  let dt = Math.min(48, now - FIGHT.lastTime);
-  FIGHT.lastTime = now;
-
-  if (G.superAnim) {
-    G.superAnim.t += 1;
-    if (G.superAnim.t === G.superAnim.dur) resolveSuper();
-    if (G.superAnim.t > G.superAnim.dur + 26) G.superAnim = null;
-    drawFight();
-    FIGHT.raf = requestAnimationFrame(fightLoop);
-    return;
+  function loadPrefs() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(PREF_KEY) || "{}");
+      if (raw && ["easy", "normal", "hard"].indexOf(raw.xqDiff) >= 0) prefs.xqDiff = raw.xqDiff;
+      if (raw && ["easy", "normal", "hard"].indexOf(raw.wqDiff) >= 0) prefs.wqDiff = raw.wqDiff;
+      if (raw && [9, 13, 19].indexOf(Number(raw.wqSize)) >= 0) prefs.wqSize = Number(raw.wqSize);
+    } catch (e) {}
   }
 
-  if (FIGHT.hitstop > 0) {
-    FIGHT.hitstop -= 1;
-    drawFight();
-    FIGHT.raf = requestAnimationFrame(fightLoop);
-    return;
+  function savePrefs() {
+    try {
+      localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+    } catch (e) {}
   }
 
-  dt *= G.slow;
-  if (G.ko > 0) {
-    G.ko -= 1;
-    if (G.ko === 0) G.slow = 1;
-  }
+  /* ================================================================== */
+  /* Canvas 工具                                                         */
+  /* ================================================================== */
 
-  updateFighter(FIGHT.player, FIGHT.ai, true, dt);
-  updateAI(FIGHT.ai, FIGHT.player, dt);
-  updateFighter(FIGHT.ai, FIGHT.player, false, dt);
-
-  if (!FIGHT.over) {
-    FIGHT.timer -= dt / 1000;
-    if (FIGHT.timer <= 0) {
-      FIGHT.timer = 0;
-      endRound(FIGHT.player.hp >= FIGHT.ai.hp ? 0 : 1);
+  function setupCanvas(canvas, w, h) {
+    if (!canvas) return null;
+    const dpr = clamp(window.devicePixelRatio || 1, 1, 2);
+    const pw = Math.round(w * dpr);
+    const ph = Math.round(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
     }
-  } else if (FIGHT.banner && FIGHT.banner.time <= 0) {
-    if (FIGHT.wins[0] >= 2 || FIGHT.wins[1] >= 2) {
-      FIGHT.banner = { text: "按 R 再来一局", sub: "", time: 9999 };
-    } else {
-      resetRound();
-    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.setTransform(pw / w, 0, 0, ph / h, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return ctx;
   }
 
-  if (FIGHT.banner) FIGHT.banner.time -= 1;
+  function drawWood(ctx, w, h, light, mid, dark) {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, light);
+    g.addColorStop(0.52, mid);
+    g.addColorStop(1, dark);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
 
-  for (const p of FIGHT.particles) {
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vy += 0.4;
-    p.life -= 1;
-  }
-  FIGHT.particles = FIGHT.particles.filter((p) => p.life > 0);
-  for (const f of FIGHT.floaters) {
-    f.y += f.vy;
-    f.life -= 1;
-  }
-  FIGHT.floaters = FIGHT.floaters.filter((f) => f.life > 0);
-  for (const s of G.sparks) {
-    s.x += s.vx;
-    s.y += s.vy;
-    s.vy += 0.45;
-    s.life -= 1;
-  }
-  G.sparks = G.sparks.filter((s) => s.life > 0);
-  for (const r of G.rings) {
-    r.r += 4;
-    r.life -= 1;
-  }
-  G.rings = G.rings.filter((r) => r.life > 0);
-  if (G.shake > 0) G.shake *= 0.86;
-
-  drawFight();
-  FIGHT.raf = requestAnimationFrame(fightLoop);
-}
-
-function fighterCanAct(f) {
-  return ["idle", "walk", "block"].includes(f.state) || (f.state === "jump" && f.y > 30);
-}
-
-function startAttack(f, name) {
-  if (!f || !fighterCanAct(f) || f.attack || f.state === "hit" || f.state === "attack") return;
-  f.state = "attack";
-  f.attack = ATTACKS[name];
-  f.attackName = name;
-  f.attackTime = 0;
-  f.hasHit = false;
-  SND.whiff();
-}
-
-function updateFighter(f, other, isPlayer, dt) {
-  if (!f) return;
-  const step = dt / 16.67;
-  f.stateTime += 1;
-  if (f.hitFlash > 0) f.hitFlash -= 1;
-  if (f.comboTimer > 0) {
-    f.comboTimer -= 1;
-    if (f.comboTimer === 0) f.combo = 0;
-  }
-  if (f.dashCd > 0) f.dashCd -= 1;
-
-  const dist = Math.abs(other.x - f.x);
-  f.facing = other.x >= f.x ? 1 : -1;
-
-  if (f.state === "hit") {
-    f.vx *= 0.82;
-    f.x += f.vx * step;
-    if (f.stateTime > 16) {
-      f.state = "idle";
-      f.stateTime = 0;
-    }
-    clampFighter(f);
-    return;
-  }
-
-  if (f.state === "attack" && f.attack) {
-    const a = f.attack;
-    f.attackTime += 1;
-    const total = a.startup + a.active + a.recovery;
-    if (isPlayer) f.x += f.facing * 1.6 * step;
-    if (f.attackTime === a.startup + 1 && !f.hasHit) {
-      if (dist < a.range && Math.abs(other.y - f.y) < 90 && !other.blocking) {
-        f.hasHit = true;
-        damage(other, a.damage, f, false);
-        if (isPlayer) FIGHT.superP1 = Math.min(100, FIGHT.superP1 + a.meter);
-        else FIGHT.superP2 = Math.min(100, FIGHT.superP2 + a.meter);
-      } else if (dist < a.range && other.blocking) {
-        f.hasHit = true;
-        damage(other, a.damage, f, false);
-      }
-    }
-    if (f.attackTime >= total) {
-      f.state = "idle";
-      f.attack = null;
-      f.stateTime = 0;
-    }
-    clampFighter(f);
-    return;
-  }
-
-  if (f.state === "jump") {
-    f.vy += 0.9 * step;
-    f.y -= f.vy * step;
-    f.x += f.vx * step;
-    if (f.y <= 0) {
-      f.y = 0;
-      f.vy = 0;
-      f.state = "idle";
-      f.stateTime = 0;
-      G.shake = Math.max(G.shake, 3);
-      spawnSparks(f.x, G.floor, 4, "rgba(255,220,230,0.5)");
-    }
-    clampFighter(f);
-    return;
-  }
-
-  if (isPlayer) {
-    f.blocking = Boolean(FIGHT.keys[" "]);
-    if (f.blocking) {
-      f.state = "block";
-      f.vx = 0;
-      clampFighter(f);
-      return;
-    }
-
-    let move = 0;
-    if (FIGHT.keys["arrowleft"] || FIGHT.keys["a"]) move -= 1;
-    if (FIGHT.keys["arrowright"] || FIGHT.keys["d"]) move += 1;
-    if ((FIGHT.keys["arrowup"] || FIGHT.keys["w"]) && f.y === 0) {
-      f.state = "jump";
-      f.vy = 13;
-      f.y = 1;
-      f.vx = move * 3.2;
-      FIGHT.keys["arrowup"] = false;
-      FIGHT.keys["w"] = false;
-      return;
-    }
-    if (FIGHT.keys["j"]) startAttack(f, "jab");
-    if (FIGHT.keys["k"]) startAttack(f, "heavy");
-    if (FIGHT.keys["l"]) startAttack(f, "kick");
-
-    f.vx = move * 3.4;
-    f.x += f.vx * step;
-    f.walkPhase += Math.abs(move) * 0.22;
-    f.state = move !== 0 ? "walk" : "idle";
-    clampFighter(f);
-    return;
-  }
-
-  f.x += f.vx * step;
-  f.vx *= 0.8;
-  clampFighter(f);
-}
-
-function clampFighter(f) {
-  f.x = Math.max(80, Math.min(G.W - 80, f.x));
-}
-
-function updateAI(ai, player, dt) {
-  if (FIGHT.over || ai.state === "hit" || ai.state === "attack") return;
-  const lvl = AI_LEVELS[FIGHT.difficulty] || AI_LEVELS.normal;
-  ai.aiTimer -= dt;
-  if (ai.aiTimer > 0) return;
-  ai.aiTimer = lvl.reaction + gameRandom(140);
-
-  const dist = Math.abs(player.x - ai.x);
-  const lowHp = ai.hp < 35;
-  const aggr = Math.min(1, lvl.aggr + (lowHp ? 0.2 : 0));
-
-  if (player.blocking && dist < 110 && Math.random() < lvl.block + 0.15) {
-    startAttack(ai, "kick");
-    return;
-  }
-
-  if (dist > 170) {
-    ai.vx = (player.x > ai.x ? 1 : -1) * (2.0 + aggr);
-    ai.state = "walk";
-    ai.walkPhase += 0.2;
-    return;
-  }
-
-  if (dist < 80) {
-    const roll = Math.random();
-    if (roll < 0.3 + aggr * 0.2) startAttack(ai, "jab");
-    else if (roll < 0.55 + aggr * 0.25) startAttack(ai, "heavy");
-    else if (roll < 0.75) startAttack(ai, "kick");
-    else if (roll < 0.86) {
-      ai.vx = -(player.x > ai.x ? 1 : -1) * 1.8;
-      ai.state = "walk";
-    } else {
-      ai.state = "idle";
-      ai.aiTimer = 120;
-    }
-    return;
-  }
-
-  if (Math.random() < 0.6) startAttack(ai, "kick");
-  else {
-    ai.vx = (player.x > ai.x ? 1 : -1) * 1.7;
-    ai.state = "walk";
-  }
-}
-
-function drawRoom() {
-  const ctx = FIGHT.ctx;
-  const { W, H } = G;
-
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, "#170b13");
-  sky.addColorStop(0.55, "#26121d");
-  sky.addColorStop(1, "#0f080c");
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
-
-  // 窗外夜景
-  const wx = 90;
-  const wy = 60;
-  const ww = 300;
-  const wh = 210;
-  const win = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-  win.addColorStop(0, "#1b2440");
-  win.addColorStop(1, "#2b1830");
-  ctx.fillStyle = win;
-  ctx.fillRect(wx, wy, ww, wh);
-
-  // 城市灯光
-  for (let i = 0; i < 26; i += 1) {
-    const bx = wx + ((i * 53) % ww);
-    const bh = 12 + ((i * 31) % 60);
-    ctx.fillStyle = "rgba(20, 14, 26, 0.85)";
-    ctx.fillRect(bx, wy + wh - bh, 16, bh);
-    ctx.fillStyle = i % 3 === 0 ? "rgba(255, 210, 150, 0.7)" : "rgba(150, 200, 255, 0.35)";
-    for (let j = 0; j < 4; j += 1) {
-      if ((i + j) % 2 === 0) ctx.fillRect(bx + 3, wy + wh - bh + 4 + j * 9, 3, 4);
-    }
-  }
-
-  // 月亮
-  ctx.fillStyle = "rgba(255, 235, 240, 0.75)";
-  ctx.beginPath();
-  ctx.arc(wx + ww - 60, wy + 46, 18, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255, 235, 240, 0.12)";
-  ctx.beginPath();
-  ctx.arc(wx + ww - 60, wy + 46, 34, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 窗框
-  ctx.strokeStyle = "rgba(20, 12, 18, 0.9)";
-  ctx.lineWidth = 10;
-  ctx.strokeRect(wx, wy, ww, wh);
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(wx + ww / 2, wy);
-  ctx.lineTo(wx + ww / 2, wy + wh);
-  ctx.stroke();
-
-  // 右侧墙面文字
-  ctx.fillStyle = "rgba(255, 190, 205, 0.09)";
-  ctx.font = "bold 84px 'Microsoft YaHei UI', sans-serif";
-  ctx.textAlign = "right";
-  ctx.fillText("上杉", W - 60, 190);
-
-  // 地面
-  const floor = ctx.createLinearGradient(0, G.floor - 6, 0, H);
-  floor.addColorStop(0, "rgba(255, 200, 215, 0.08)");
-  floor.addColorStop(0.04, "rgba(30, 16, 24, 0.95)");
-  floor.addColorStop(1, "#120a10");
-  ctx.fillStyle = floor;
-  ctx.fillRect(0, G.floor - 6, W, H - G.floor + 6);
-
-  // 地板反光
-  ctx.strokeStyle = "rgba(255, 220, 232, 0.12)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, G.floor - 4);
-  ctx.lineTo(W, G.floor - 4);
-  ctx.stroke();
-
-  // 浮动尘埃
-  const t = performance.now() / 1000;
-  for (const d of G.dust) {
-    const y = (d.y + t * d.s * 12) % H;
-    ctx.globalAlpha = d.a;
-    ctx.fillStyle = "#ffd9e2";
-    ctx.beginPath();
-    ctx.arc(d.x, y, d.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-}
-
-function drawFighter(f, isPlayer) {
-  const ctx = FIGHT.ctx;
-  const h = 250;
-  const w = h * 0.72;
-  const bob = f.state === "walk" ? Math.sin(f.walkPhase) * 5 : Math.sin(performance.now() / 520 + (isPlayer ? 1 : 0)) * 2.5;
-  const squash = f.state === "attack" ? 1.08 : f.state === "hit" ? 0.9 : 1;
-  const lunge = f.state === "attack" ? f.facing * (f.attackName === "heavy" ? 10 : 6) : 0;
-  const cx = f.x + lunge;
-  const cy = G.floor - h * squash + f.y * 0.45 + bob;
-
-  // 落地阴影
-  ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
-  ctx.beginPath();
-  ctx.ellipse(f.x, G.floor + 4, 62 - f.y * 0.1, 12, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  if (SPRITE.ready && SPRITE.video) {
     ctx.save();
-    if (isPlayer) {
-      ctx.filter = "brightness(0.42) saturate(0.55) sepia(0.5) hue-rotate(215deg)";
-    }
-    if (f.hitFlash > 0) ctx.globalAlpha = 0.85;
-    ctx.drawImage(SPRITE.video, cx - w / 2, cy, w, h * squash);
-    ctx.restore();
-  } else if (GAME_ASSETS.charImg) {
-    ctx.save();
-    if (isPlayer) ctx.filter = "brightness(0.42) saturate(0.55) sepia(0.5) hue-rotate(215deg)";
-    ctx.drawImage(GAME_ASSETS.charImg, cx - w / 2, cy, w, h * squash);
-    ctx.restore();
-  } else {
-    ctx.fillStyle = isPlayer ? "#5a4a7a" : "#d96a75";
-    ctx.fillRect(cx - w / 2, cy, w, h * squash);
-  }
-
-  if (f.hitFlash > 0) {
-    ctx.globalAlpha = 0.3;
-    ctx.fillStyle = "#ff9aa5";
-    ctx.fillRect(cx - w / 2, cy, w, h * squash);
-    ctx.globalAlpha = 1;
-  }
-
-  // 防御盾
-  if (f.blocking) {
-    ctx.strokeStyle = "rgba(150, 200, 255, 0.75)";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(f.x + f.facing * 30, cy + h * 0.42, 62, -1.0, 1.0);
-    ctx.stroke();
-    ctx.globalAlpha = 0.1;
-    ctx.fillStyle = "#9fd6ff";
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  }
-
-  // 出拳轨迹
-  if (f.state === "attack" && f.attack) {
-    const a = f.attack;
-    const prog = f.attackTime / (a.startup + a.active + a.recovery);
-    if (prog > 0.15 && prog < 0.7) {
-      const reach = a.range * 0.9;
-      const alpha = 0.55 * (1 - Math.abs(0.5 - prog) * 2);
-      ctx.strokeStyle = isPlayer ? `rgba(160, 210, 255, ${alpha})` : `rgba(255, 150, 170, ${alpha})`;
-      ctx.lineWidth = 6;
+    ctx.globalAlpha = 0.055;
+    ctx.strokeStyle = "#6b3d1d";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 14; i++) {
+      const y = ((i + 0.5) * h) / 14;
       ctx.beginPath();
-      ctx.arc(f.x + f.facing * 20, cy + h * 0.42, reach * 0.8, -0.9 * f.facing, 0.9 * f.facing, f.facing < 0);
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(
+        w * 0.3,
+        y + 4 * Math.sin(i * 1.7),
+        w * 0.7,
+        y - 4 * Math.cos(i * 1.1),
+        w,
+        y + 2 * Math.sin(i * 0.9)
+      );
       ctx.stroke();
     }
-  }
-}
+    ctx.restore();
 
-function drawFight() {
-  const ctx = FIGHT.ctx;
-  if (!ctx) return;
-  const { W, H } = G;
-
-  ctx.setTransform(Math.min(2, window.devicePixelRatio || 1), 0, 0, Math.min(2, window.devicePixelRatio || 1), 0, 0);
-  ctx.clearRect(0, 0, W, H);
-
-  const sh = G.shake;
-  ctx.save();
-  if (sh > 0.5) ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
-
-  drawRoom();
-
-  drawFighter(FIGHT.player, true);
-  drawFighter(FIGHT.ai, false);
-
-  // 火花
-  for (const s of G.sparks) {
-    ctx.globalAlpha = Math.max(0, s.life / 40);
-    ctx.fillStyle = s.color;
-    ctx.fillRect(s.x, s.y, s.size, s.size);
-  }
-  ctx.globalAlpha = 1;
-
-  // 冲击环
-  for (const r of G.rings) {
-    ctx.globalAlpha = Math.max(0, r.life / 30);
-    ctx.strokeStyle = r.color;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-
-  // 飘字
-  ctx.font = "bold 26px 'Microsoft YaHei UI', sans-serif";
-  ctx.textAlign = "center";
-  for (const f of FIGHT.floaters) {
-    ctx.globalAlpha = Math.max(0, f.life / 50);
-    ctx.fillStyle = f.color;
-    ctx.fillText(f.text, f.x, f.y);
-  }
-  ctx.globalAlpha = 1;
-
-  ctx.restore();
-
-  drawHud();
-  drawBanner();
-
-  if (G.superAnim) drawSuperCutin();
-}
-
-function drawHud() {
-  const ctx = FIGHT.ctx;
-  const { W } = G;
-  const barW = 330;
-  const barH = 22;
-  const x1 = 46;
-  const x2 = W - 46 - barW;
-
-  // 血条底
-  ctx.fillStyle = "rgba(10, 5, 8, 0.72)";
-  ctx.fillRect(x1 - 3, 26, barW + 6, barH + 6);
-  ctx.fillRect(x2 - 3, 26, barW + 6, barH + 6);
-
-  // 血量
-  const p1 = FIGHT.player.hp / 100;
-  const p2 = FIGHT.ai.hp / 100;
-  const g1 = ctx.createLinearGradient(x1, 0, x1 + barW, 0);
-  g1.addColorStop(0, "#ff8f9b");
-  g1.addColorStop(1, "#c2354a");
-  ctx.fillStyle = g1;
-  ctx.fillRect(x1, 29, barW * p1, barH);
-  const g2 = ctx.createLinearGradient(x2, 0, x2 + barW, 0);
-  g2.addColorStop(0, "#6fb5ff");
-  g2.addColorStop(1, "#2f5fd0");
-  ctx.fillStyle = g2;
-  ctx.fillRect(x2 + barW * (1 - p2), 29, barW * p2, barH);
-
-  // 边框
-  ctx.strokeStyle = "rgba(255, 225, 232, 0.5)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x1, 29, barW, barH);
-  ctx.strokeRect(x2, 29, barW, barH);
-
-  // 名字
-  ctx.font = "bold 16px 'Microsoft YaHei UI', sans-serif";
-  ctx.fillStyle = "#ffd9de";
-  ctx.textAlign = "left";
-  ctx.fillText("你", x1, 76);
-  ctx.textAlign = "right";
-  ctx.fillStyle = "#bfe4ff";
-  ctx.fillText("上杉绘梨衣", x2 + barW, 76);
-
-  // 必杀槽
-  const m1 = FIGHT.superP1 / 100;
-  const m2 = FIGHT.superP2 / 100;
-  ctx.fillStyle = "rgba(255, 210, 140, 0.18)";
-  ctx.fillRect(x1, 60, barW, 6);
-  ctx.fillRect(x2, 60, barW, 6);
-  ctx.fillStyle = m1 >= 1 ? "#ffd27a" : "rgba(255, 200, 120, 0.7)";
-  ctx.fillRect(x1, 60, barW * m1, 6);
-  ctx.fillStyle = m2 >= 1 ? "#ffd27a" : "rgba(255, 200, 120, 0.7)";
-  ctx.fillRect(x2, 60, barW * m2, 6);
-  if (m1 >= 1) {
-    ctx.fillStyle = "#ffd27a";
-    ctx.font = "bold 11px 'Microsoft YaHei UI', sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("U 必杀就绪", x1, 82);
+    const vg = ctx.createRadialGradient(
+      w * 0.5,
+      h * 0.42,
+      Math.min(w, h) * 0.2,
+      w * 0.5,
+      h * 0.5,
+      Math.max(w, h) * 0.75
+    );
+    vg.addColorStop(0, "rgba(255,244,220,0.10)");
+    vg.addColorStop(1, "rgba(70,35,12,0.16)");
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
   }
 
-  // 中央计时
-  ctx.textAlign = "center";
-  ctx.font = "bold 44px 'Microsoft YaHei UI', sans-serif";
-  ctx.fillStyle = "#fff3f5";
-  ctx.fillText(String(Math.max(0, Math.ceil(FIGHT.timer))), W / 2, 62);
-  ctx.font = "12px 'Microsoft YaHei UI', sans-serif";
-  ctx.fillStyle = "rgba(255, 220, 228, 0.6)";
-  ctx.fillText("ROUND " + FIGHT.round, W / 2, 84);
+  /* ================================================================== */
+  /* 中国象棋                                                            */
+  /* ================================================================== */
 
-  // 回合点
-  for (let i = 0; i < 2; i += 1) {
-    ctx.beginPath();
-    ctx.arc(W / 2 - 70 + i * 18, 100, 5, 0, Math.PI * 2);
-    ctx.fillStyle = i < FIGHT.wins[0] ? "#ff8f9b" : "rgba(255,255,255,0.16)";
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(W / 2 + 70 - i * 18, 100, 5, 0, Math.PI * 2);
-    ctx.fillStyle = i < FIGHT.wins[1] ? "#7fb8ff" : "rgba(255,255,255,0.16)";
-    ctx.fill();
+  function freshXiangqi() {
+    return {
+      board: XQ.createInitialBoard(),
+      human: XQ.RED,
+      ai: XQ.BLACK,
+      turn: XQ.RED,
+      selected: -1,
+      destinations: [],
+      lastMove: null,
+      history: [],
+      thinking: false,
+      over: null,
+      check: false,
+      aiTimer: 0,
+      aiToken: 0,
+    };
   }
 
-  // 连击
-  const combo = FIGHT.player.combo;
-  if (combo > 1) {
-    const scale = 1 + Math.min(0.25, combo * 0.03);
+  const xqX = (c) => XQ_PAD_X + c * XQ_CX;
+  const xqY = (r) => XQ_PAD_Y + r * XQ_CY;
+
+  function drawXqMarkers(ctx) {
+    const points = [
+      [2, 1], [2, 7], [7, 1], [7, 7],
+      [3, 0], [3, 2], [3, 4], [3, 6], [3, 8],
+      [6, 0], [6, 2], [6, 4], [6, 6], [6, 8],
+    ];
+    const gap = 3;
+    const len = 5;
     ctx.save();
-    ctx.translate(80, 150);
-    ctx.scale(scale, scale);
-    ctx.textAlign = "left";
-    ctx.font = "bold 34px 'Microsoft YaHei UI', sans-serif";
-    ctx.fillStyle = "#ffd9a0";
-    ctx.fillText(combo + " HIT", 0, 0);
+    ctx.strokeStyle = "rgba(86,46,22,.78)";
+    ctx.lineWidth = 1.05;
+    ctx.lineCap = "butt";
+    for (let p = 0; p < points.length; p++) {
+      const r = points[p][0];
+      const c = points[p][1];
+      const x = xqX(c);
+      const y = xqY(r);
+      for (let sx = -1; sx <= 1; sx += 2) {
+        for (let sy = -1; sy <= 1; sy += 2) {
+          if (c === 0 && sx < 0) continue;
+          if (c === 8 && sx > 0) continue;
+          if (r === 0 && sy < 0) continue;
+          if (r === 9 && sy > 0) continue;
+          ctx.beginPath();
+          ctx.moveTo(x + sx * gap, y + sy * (gap + len));
+          ctx.lineTo(x + sx * gap, y + sy * gap);
+          ctx.lineTo(x + sx * (gap + len), y + sy * gap);
+          ctx.stroke();
+        }
+      }
+    }
     ctx.restore();
   }
-}
 
-function drawBanner() {
-  if (!FIGHT.banner || FIGHT.banner.time <= 0) return;
-  const ctx = FIGHT.ctx;
-  const { W, H } = G;
-  const b = FIGHT.banner;
-  const alpha = Math.min(1, b.time / 25);
-  ctx.globalAlpha = alpha;
-  ctx.textAlign = "center";
-  ctx.fillStyle = "rgba(10, 5, 8, 0.45)";
-  ctx.fillRect(0, H / 2 - 70, W, 120);
-  ctx.fillStyle = "#fff1f3";
-  ctx.font = "bold 64px 'Microsoft YaHei UI', sans-serif";
-  ctx.fillText(b.text, W / 2, H / 2 + 6);
-  if (b.sub) {
-    ctx.font = "15px 'Microsoft YaHei UI', sans-serif";
-    ctx.fillStyle = "rgba(255, 220, 228, 0.75)";
-    ctx.fillText(b.sub, W / 2, H / 2 + 42);
-  }
-  ctx.globalAlpha = 1;
-}
+  function drawXqPiece(ctx, x, y, piece) {
+    const side = XQ.sideOf(piece);
+    const type = XQ.typeOf(piece);
+    const char = side === XQ.RED ? XQ_CHARS.red[type] : XQ_CHARS.black[type];
+    const r = XQ_R;
+    ctx.save();
 
-function drawSuperCutin() {
-  const ctx = FIGHT.ctx;
-  const { W, H } = G;
-  const a = G.superAnim;
-  const p = a.t / a.dur;
-  const byPlayer = a.by === "p1";
+    ctx.beginPath();
+    ctx.arc(x + 0.8, y + 1.9, r, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(55,30,10,.32)";
+    ctx.fill();
 
-  ctx.save();
-  ctx.fillStyle = `rgba(8, 3, 6, ${Math.min(0.88, p * 3)})`;
-  ctx.fillRect(0, 0, W, H);
+    const grad = ctx.createRadialGradient(x - r * 0.36, y - r * 0.42, r * 0.12, x, y, r);
+    grad.addColorStop(0, "#fffaf0");
+    grad.addColorStop(0.55, "#f3dfb9");
+    grad.addColorStop(1, "#cda66c");
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = side === XQ.RED ? "rgba(122,38,30,.88)" : "rgba(42,30,24,.86)";
+    ctx.stroke();
 
-  const cx = W / 2;
-  const cy = H / 2;
-  const scale = 1.2 + p * 0.5;
-  ctx.globalAlpha = Math.min(1, p * 2);
-  if (GAME_ASSETS.charImg) {
-    ctx.drawImage(GAME_ASSETS.charImg, cx - 150 * scale, cy - 170 * scale, 300 * scale, 420 * scale);
-  }
-  ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.arc(x, y, r - 3.0, 0, Math.PI * 2);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = side === XQ.RED ? "rgba(170,52,40,.72)" : "rgba(44,32,26,.68)";
+    ctx.stroke();
 
-  const txt = byPlayer ? "言灵 · 审判" : "她好像认真了";
-  ctx.font = "bold 58px 'Microsoft YaHei UI', sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillStyle = byPlayer ? "#ffe1e6" : "#bfe4ff";
-  ctx.fillText(txt, cx, cy + 150);
-
-  // 白闪
-  if (p > 0.85) {
-    ctx.globalAlpha = Math.min(1, (p - 0.85) / 0.15);
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, W, H);
-  }
-  ctx.restore();
-}
-
-/* ------------------------------------------------------------------ */
-
-const NOTE_SCENES = [
-  {
-    her: "今天想吃点甜的……",
-    hint: "她没抬头，笔尖在本子上停着。",
-    options: [
-      { text: "我带你去买草莓甜筒", score: 2, tone: "温柔", line: "……好。那我要最大的。" },
-      { text: "给你买草莓甜筒", score: 1, tone: "直白", line: "……嗯。谢谢。" },
-      { text: "吃什么吃，先减肥吧", score: -1, tone: "敷衍", line: "……" },
-      { text: "你自己去买", score: -1, tone: "危险", danger: true, line: "……知道了。" },
-    ],
-  },
-  {
-    her: "哥哥说，海是蓝色的。",
-    hint: "她写完这行，看了你一会儿。",
-    options: [
-      { text: "等有空，我带你去看", score: 2, tone: "温柔", line: "……真的？那我要记下来。" },
-      { text: "海是蓝的，很咸", score: 1, tone: "直白", line: "……咸的。原来会咸。" },
-      { text: "网上搜一下就有", score: -1, tone: "敷衍", line: "……搜出来的，和看到的不一样吧。" },
-      { text: "别想那些没用的", score: -1, tone: "危险", danger: true, line: "……哦。" },
-    ],
-  },
-  {
-    her: "我写字很慢。",
-    hint: "本子上的字确实比平时更用力。",
-    options: [
-      { text: "没关系，我等你写完", score: 2, tone: "温柔", line: "……那我慢慢写。你别走。" },
-      { text: "慢慢写，不着急", score: 1, tone: "直白", line: "……嗯。" },
-      { text: "说快点不就好了", score: -1, tone: "敷衍", line: "……" },
-      { text: "那你就别写了", score: -1, tone: "危险", danger: true, line: "她把笔放下了。" },
-    ],
-  },
-  {
-    her: "今天的月亮，有点冷。",
-    hint: "她抱着本子，肩膀缩了一点。",
-    options: [
-      { text: "披件衣服，我陪你坐会儿", score: 2, tone: "温柔", line: "……嗯。你坐这边。" },
-      { text: "那回屋吧", score: 1, tone: "直白", line: "……好。" },
-      { text: "月亮哪会冷", score: 0, tone: "敷衍", line: "……你不懂。" },
-      { text: "冷就冷吧", score: -1, tone: "危险", danger: true, line: "……" },
-    ],
-  },
-  {
-    her: "你会一直来吗？",
-    hint: "这行字写得特别轻，像怕被你看见。",
-    options: [
-      { text: "会，除非你赶我走", score: 2, tone: "温柔", line: "……我不赶你。" },
-      { text: "会来的", score: 1, tone: "直白", line: "……那我等。" },
-      { text: "看情况吧", score: -1, tone: "敷衍", line: "……看情况啊。" },
-      { text: "不知道", score: 0, tone: "危险", line: "……" },
-    ],
-  },
-  {
-    her: "他们都说我是怪物。",
-    hint: "她写得很慢，中间停顿了一次。",
-    options: [
-      { text: "你不是。在我这儿不是", score: 2, tone: "温柔", line: "……你这样说，我会当真的。" },
-      { text: "谁说你的，我去说他们", score: 1, tone: "直白", line: "……别去。会受伤。" },
-      { text: "那你别做奇怪的事", score: -1, tone: "敷衍", line: "……嗯。" },
-      { text: "他们说得也没错", score: -1, tone: "危险", danger: true, line: "她把本子合上了一半。" },
-    ],
-  },
-  {
-    her: "你身上有别人的味道。",
-    hint: "她写完没有立刻把本子推过来。",
-    options: [
-      { text: "今天见过朋友，你介意？", score: 2, tone: "温柔", line: "……不介意。只是问问。" },
-      { text: "有吗？可能是同事", score: 1, tone: "直白", line: "……哦。" },
-      { text: "你管得真多", score: -1, tone: "敷衍", line: "……" },
-      { text: "关你什么事", score: -1, tone: "危险", danger: true, line: "她写下这两个字又划掉了。" },
-    ],
-  },
-  {
-    her: "如果有一天我不在了……",
-    hint: "她写到一半就停住了。",
-    options: [
-      { text: "那我就去找你，一直找", score: 2, tone: "温柔", line: "……那你要找很久。" },
-      { text: "别乱说这种话", score: 1, tone: "直白", line: "……好。" },
-      { text: "人总会不在的", score: -1, tone: "敷衍", line: "……" },
-      { text: "那我正好清静", score: -1, tone: "危险", danger: true, line: "……" },
-    ],
-  },
-  {
-    her: "我今天记了好多事。",
-    hint: "她把本子翻给你看，字迹密密麻麻。",
-    options: [
-      { text: "念给我听吧", score: 2, tone: "温柔", line: "……那我从第一页开始。" },
-      { text: "写得真多", score: 1, tone: "直白", line: "……嗯，都是重要的。" },
-      { text: "记这些干嘛", score: -1, tone: "敷衍", line: "……因为会忘。" },
-      { text: "没用的事别记", score: -1, tone: "危险", danger: true, line: "她把本子抱紧了。" },
-    ],
-  },
-  {
-    her: "明天，还能见到你吗？",
-    hint: "这是今天最后一张字条。",
-    options: [
-      { text: "能。明天我第一个来找你", score: 2, tone: "温柔", line: "……那我明天早点睡，等天亮。" },
-      { text: "应该能", score: 1, tone: "直白", line: "……嗯，我等。" },
-      { text: "看明天忙不忙", score: -1, tone: "敷衍", line: "……好。" },
-      { text: "不一定", score: 0, tone: "危险", line: "……" },
-    ],
-  },
-];
-
-const NOTEBOOK_TIMER = 25; // 每张字条 25 秒
-
-function pickDeck() {
-  const pool = NOTE_SCENES.slice();
-  const out = [];
-  while (out.length < 8 && pool.length) {
-    out.push(pool.splice(gameRandom(pool.length), 1)[0]);
-  }
-  return out;
-}
-
-function startNotebook() {
-  const menu = document.getElementById("games-menu");
-  const stage = document.getElementById("games-stage");
-  const nb = document.getElementById("games-notebook");
-  if (menu) menu.hidden = true;
-  if (stage) stage.hidden = true;
-  if (nb) nb.hidden = false;
-
-  NOTEBOOK.step = 0;
-  NOTEBOOK.score = 0;
-  NOTEBOOK.hearts = 3;
-  NOTEBOOK.favor = 50;
-  NOTEBOOK.lines = [];
-  NOTEBOOK.deck = pickDeck();
-  NOTEBOOK.timer = NOTEBOOK_TIMER;
-  NOTEBOOK.deadline = Date.now() + NOTEBOOK_TIMER * 1000;
-  if (NOTEBOOK.tick) clearInterval(NOTEBOOK.tick);
-  NOTEBOOK.tick = setInterval(notebookTick, 200);
-  renderNotebook();
-}
-
-function notebookTick() {
-  if (!NOTEBOOK.current || NOTEBOOK.finished) return;
-  const left = Math.max(0, (NOTEBOOK.deadline - Date.now()) / 1000);
-  NOTEBOOK.timer = left;
-  const bar = document.getElementById("notebook-timerfill");
-  if (bar) bar.style.width = (left / NOTEBOOK_TIMER) * 100 + "%";
-  if (left <= 0) {
-    timeoutNote();
-  }
-}
-
-function timeoutNote() {
-  if (!NOTEBOOK.current) return;
-  NOTEBOOK.hearts -= 1;
-  NOTEBOOK.favor = Math.max(0, NOTEBOOK.favor - 6);
-  NOTEBOOK.lines.push("（你迟疑了太久）");
-  NOTEBOOK.lines.push("她：……算了，不写了。");
-  NOTEBOOK.step += 1;
-  NOTEBOOK.current = null;
-  flashNotebook("bad");
-  setTimeout(renderNotebook, 300);
-}
-
-function endNotebook() {
-  NOTEBOOK.finished = true;
-  NOTEBOOK.current = null;
-  if (NOTEBOOK.tick) clearInterval(NOTEBOOK.tick);
-  const paper = document.getElementById("notebook-paper");
-  const options = document.getElementById("notebook-options");
-  const meta = document.getElementById("notebook-meta");
-  if (!paper || !options) return;
-
-  const favor = NOTEBOOK.favor;
-  let ending;
-  if (NOTEBOOK.hearts <= 0) {
-    ending = { title: "她把本子合上了", text: "今天她写错了很多字，最后什么也没说。" };
-  } else if (favor >= 85) {
-    ending = { title: "她把本子递给你", text: "「这一页，你留着吧。」她把最后一张字条撕下来，塞进你手里。" };
-  } else if (favor >= 65) {
-    ending = { title: "她合上本子，看了你一眼", text: "「……明天还写。」她说得很轻，但你知道她认真的。" };
-  } else if (favor >= 40) {
-    ending = { title: "她写完了最后一页", text: "「今天就到这里。」她把笔帽扣上，安静地坐了一会儿。" };
-  } else {
-    ending = { title: "她写得很慢", text: "字条一张比一张短，最后她只写了「……」。" };
+    ctx.font = '700 16.5px "STKaiti","KaiTi","STSong","SimSun","Microsoft YaHei",serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = side === XQ.RED ? "#a82721" : "#221812";
+    ctx.fillText(char, x, y + 0.9);
+    ctx.restore();
   }
 
-  paper.innerHTML =
-    `<div class="nb-ending-title">${escapeHtml(ending.title)}</div>` +
-    `<div class="nb-line">${escapeHtml(ending.text)}</div>` +
-    `<div class="nb-score">好感 ${Math.round(favor)} · 字条 ${NOTEBOOK.step}/${NOTEBOOK.deck.length} · 心 ${Math.max(0, NOTEBOOK.hearts)}</div>`;
-  options.innerHTML = `<button class="nb-option" type="button" data-action="again">再写一页</button>`;
-  if (meta) meta.textContent = "这一页写完了";
-  options.querySelector("[data-action=again]").addEventListener("click", startNotebook);
-}
+  function xqRender() {
+    if (!els.xqBoard || !xq) return;
+    const ctx = setupCanvas(els.xqBoard, XQ_W, XQ_H);
+    if (!ctx) return;
 
-function renderNotebook() {
-  const paper = document.getElementById("notebook-paper");
-  const options = document.getElementById("notebook-options");
-  const meta = document.getElementById("notebook-meta");
-  if (!paper || !options) return;
+    drawWood(ctx, XQ_W, XQ_H, "#f4dfb2", "#ebcf99", "#d9b276");
 
-  if (NOTEBOOK.hearts <= 0 || NOTEBOOK.step >= NOTEBOOK.deck.length) {
-    endNotebook();
-    return;
+    const x0 = xqX(0);
+    const x1 = xqX(8);
+    const y0 = xqY(0);
+    const y1 = xqY(9);
+
+    // 棋盘线
+    ctx.save();
+    ctx.strokeStyle = "rgba(88,48,24,.82)";
+    ctx.lineWidth = 1.05;
+    for (let r = 0; r < 10; r++) {
+      ctx.beginPath();
+      ctx.moveTo(x0, xqY(r));
+      ctx.lineTo(x1, xqY(r));
+      ctx.stroke();
+    }
+    for (let c = 0; c < 9; c++) {
+      ctx.beginPath();
+      if (c === 0 || c === 8) {
+        ctx.moveTo(xqX(c), y0);
+        ctx.lineTo(xqX(c), y1);
+      } else {
+        ctx.moveTo(xqX(c), y0);
+        ctx.lineTo(xqX(c), xqY(4));
+        ctx.moveTo(xqX(c), xqY(5));
+        ctx.lineTo(xqX(c), y1);
+      }
+      ctx.stroke();
+    }
+    // 外框
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(78,40,18,.8)";
+    ctx.strokeRect(x0 - 5, y0 - 5, x1 - x0 + 10, y1 - y0 + 10);
+    // 九宫斜线
+    ctx.lineWidth = 1.05;
+    ctx.strokeStyle = "rgba(88,48,24,.82)";
+    ctx.beginPath();
+    ctx.moveTo(xqX(3), xqY(0));
+    ctx.lineTo(xqX(5), xqY(2));
+    ctx.moveTo(xqX(5), xqY(0));
+    ctx.lineTo(xqX(3), xqY(2));
+    ctx.moveTo(xqX(3), xqY(7));
+    ctx.lineTo(xqX(5), xqY(9));
+    ctx.moveTo(xqX(5), xqY(7));
+    ctx.lineTo(xqX(3), xqY(9));
+    ctx.stroke();
+    ctx.restore();
+
+    drawXqMarkers(ctx);
+
+    // 楚河汉界
+    ctx.save();
+    ctx.fillStyle = "rgba(92,50,22,.66)";
+    ctx.font = '600 18px "STKaiti","KaiTi","STSong","SimSun",serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const midY = (xqY(4) + xqY(5)) / 2;
+    ctx.fillText("楚 河", xqX(2), midY + 1);
+    ctx.fillText("汉 界", xqX(6), midY + 1);
+    ctx.restore();
+
+    // 上一步标记
+    if (xq.lastMove) {
+      const fromR = (xq.lastMove.from / 9) | 0;
+      const fromC = xq.lastMove.from % 9;
+      const toR = (xq.lastMove.to / 9) | 0;
+      const toC = xq.lastMove.to % 9;
+      ctx.save();
+      ctx.fillStyle = "rgba(255,250,224,.36)";
+      ctx.beginPath();
+      ctx.arc(xqX(fromC), xqY(fromR), XQ_R + 1.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(xqX(toC), xqY(toR), XQ_R + 1.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 选中与落点提示
+    if (xq.selected >= 0) {
+      const sr = (xq.selected / 9) | 0;
+      const sc = xq.selected % 9;
+      ctx.save();
+      ctx.strokeStyle = "rgba(28,122,88,.92)";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(xqX(sc), xqY(sr), XQ_R + 1.9, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < xq.destinations.length; i++) {
+        const to = xq.destinations[i];
+        const tr = (to / 9) | 0;
+        const tc = to % 9;
+        if (xq.board[to]) {
+          ctx.strokeStyle = "rgba(28,122,88,.92)";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(xqX(tc), xqY(tr), XQ_R + 2.2, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = "rgba(28,122,88,.8)";
+          ctx.beginPath();
+          ctx.arc(xqX(tc), xqY(tr), 4.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,250,232,.78)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(xqX(tc), xqY(tr), 4.6, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 棋子
+    for (let i = 0; i < 90; i++) {
+      const p = xq.board[i];
+      if (!p) continue;
+      drawXqPiece(ctx, xqX(i % 9), xqY((i / 9) | 0), p);
+    }
+
+    // 被将军的将 / 帅
+    if (xq.check) {
+      const k = XQ.findKing(xq.board, xq.turn);
+      if (k >= 0) {
+        ctx.save();
+        ctx.strokeStyle = "#d32f2f";
+        ctx.lineWidth = 2.8;
+        ctx.shadowColor = "rgba(211,47,47,.85)";
+        ctx.shadowBlur = 9;
+        ctx.beginPath();
+        ctx.arc(xqX(k % 9), xqY((k / 9) | 0), XQ_R + 2.6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
   }
 
-  const item = NOTEBOOK.deck[NOTEBOOK.step];
-  NOTEBOOK.current = item;
-  const old = NOTEBOOK.lines
-    .slice(-6)
-    .map((l) => `<div class="nb-old">${escapeHtml(l)}</div>`)
-    .join("");
-  paper.innerHTML =
-    old +
-    `<div class="nb-her">${escapeHtml(item.her)}</div>` +
-    `<div class="nb-prompt">${escapeHtml(item.hint || "")}</div>`;
-
-  options.innerHTML = item.options
-    .map(
-      (o, i) =>
-        `<button class="nb-option${o.danger ? " danger" : ""}" type="button" data-index="${i}">` +
-        `<span class="nb-tone tone-${toneClass(o.tone)}">${escapeHtml(o.tone)}</span>${escapeHtml(o.text)}</button>`,
-    )
-    .join("");
-
-  options.querySelectorAll(".nb-option").forEach((btn) => {
-    btn.addEventListener("click", () => chooseNote(Number(btn.dataset.index)));
-  });
-
-  if (meta) {
-    meta.innerHTML =
-      `<span class="nb-hearts">${"♥".repeat(Math.max(0, NOTEBOOK.hearts))}${"♡".repeat(Math.max(0, 3 - NOTEBOOK.hearts))}</span>` +
-      `<span class="nb-favor">好感 ${Math.round(NOTEBOOK.favor)}</span>` +
-      `<span class="nb-count">第 ${NOTEBOOK.step + 1}/${NOTEBOOK.deck.length} 张</span>`;
-  }
-}
-
-function toneClass(tone) {
-  if (tone === "温柔") return "warm";
-  if (tone === "直白") return "plain";
-  if (tone === "敷衍") return "cold";
-  return "danger";
-}
-
-function chooseNote(index) {
-  const item = NOTEBOOK.current;
-  if (!item) return;
-  const choice = item.options[index];
-  if (!choice) return;
-  NOTEBOOK.current = null;
-
-  NOTEBOOK.lines.push("你：" + choice.text);
-  NOTEBOOK.lines.push("她：" + choice.line);
-
-  if (choice.score >= 2) {
-    NOTEBOOK.score += 1;
-    NOTEBOOK.favor = Math.min(100, NOTEBOOK.favor + 10);
-    flashNotebook("ok");
-  } else if (choice.score === 1) {
-    NOTEBOOK.favor = Math.min(100, NOTEBOOK.favor + 5);
-    flashNotebook("ok");
-  } else if (choice.score === 0) {
-    NOTEBOOK.favor = Math.max(0, NOTEBOOK.favor - 2);
-    flashNotebook("bad");
-  } else {
-    NOTEBOOK.hearts -= 1;
-    NOTEBOOK.favor = Math.max(0, NOTEBOOK.favor - 10);
-    flashNotebook(choice.danger ? "danger" : "bad");
+  function xqStatusText() {
+    if (xq.over) {
+      if (xq.over.reason === "resign") return "你认输了";
+      if (xq.over.winner === xq.human) {
+        return xq.over.reason === "checkmate" ? "将死！你赢了" : "对方无棋可走，你赢了";
+      }
+      return xq.over.reason === "checkmate" ? "被将死了…" : "无棋可走，惜败";
+    }
+    if (xq.thinking) return xq.check ? "将军！绘梨衣正在思考…" : "绘梨衣正在思考…";
+    if (xq.turn === xq.human) return xq.check ? "你被将军了，快应将！" : "轮到你走棋";
+    return xq.check ? "将军！" : "绘梨衣回合";
   }
 
-  NOTEBOOK.step += 1;
-  NOTEBOOK.deadline = Date.now() + NOTEBOOK_TIMER * 1000;
-  setTimeout(renderNotebook, 320);
-}
+  function xqUpdateUI() {
+    if (!els.xqStatus || !xq) return;
+    const warn =
+      (xq.check && !xq.over) ||
+      (xq.over && (xq.over.winner !== xq.human || xq.over.reason === "resign"));
+    const good = !!(xq.over && xq.over.winner === xq.human && xq.over.reason !== "resign");
+    els.xqStatus.textContent = xqStatusText();
+    els.xqStatus.classList.toggle("warn", warn);
+    els.xqStatus.classList.toggle("good", good);
 
-/* ---------------------------- 规则说明 ---------------------------- */
+    els.xqChipRed.classList.toggle("active", !xq.over && xq.turn === xq.human);
+    els.xqChipBlack.classList.toggle("active", !xq.over && xq.turn === xq.ai);
 
-const GAME_RULES = {
-  fight: {
-    title: "街头对决 · 玩法",
-    html:
-      "<p>三局两胜。每局 60 秒，时间到血多的一方赢。</p>" +
-      "<ul>" +
-      "<li><b>← →</b> 移动　<b>↑</b> 跳</li>" +
-      "<li><b>J</b> 轻拳（快、伤害低）　<b>K</b> 重拳（慢、伤害高）　<b>L</b> 踢（距离远）</li>" +
-      "<li><b>空格</b> 防御：伤害只吃四分之一，但打不出连击</li>" +
-      "<li><b>U</b> 必杀「言灵 · 审判」：右上角金色槽满了才能放，全屏闪白、伤害 26</li>" +
-      "<li>打中/被打中都会攒必杀槽；连击会在左边显示 HIT 数</li>" +
-      "<li>她血量低于 35% 会变凶，爱出重拳；你一直防御她会用踢克制</li>" +
-      "<li>按 <b>H</b> 看规则，按 <b>R</b> 重开，按 <b>M</b> 静音</li>" +
-      "</ul>" +
-      "<div class=\"diff-row\">难度：" +
-      "<button class=\"diff-btn\" data-diff=\"easy\" type=\"button\">简单</button>" +
-      "<button class=\"diff-btn active\" data-diff=\"normal\" type=\"button\">普通</button>" +
-      "<button class=\"diff-btn\" data-diff=\"hard\" type=\"button\">困难</button></div>",
-  },
-  notebook: {
-    title: "小本子 · 玩法",
-    html:
-      "<p>她不能开口，只能把话写在便签上递给你。</p>" +
-      "<ul>" +
-      "<li>每局 8 张字条，你有 <b>3 颗心</b>，每张 <b>25 秒</b></li>" +
-      "<li>四个选项带语气标签：<b>温柔 / 直白 / 敷衍 / 危险</b>，分数不同</li>" +
-      "<li>不是所有「好听的话」都对——要看她当下在说什么</li>" +
-      "<li>迟疑到超时会掉心；选到<b>危险词</b>会触发「审判」</li>" +
-      "<li>好感度决定结局：85 以上她会把最后一张字条撕给你</li>" +
-      "<li>按 <b>H</b> 随时看规则</li>" +
-      "</ul>",
-  },
-};
+    els.xqUndo.disabled = xq.thinking || !xq.history.length;
+    els.xqResign.disabled = xq.thinking || !!xq.over;
+    els.xqBoard.style.cursor =
+      xq.over || xq.thinking || xq.turn !== xq.human ? "default" : "pointer";
+    if (els.xqView) {
+      const btns = els.xqView.querySelectorAll("[data-xq-diff]");
+      for (let i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle("active", btns[i].dataset.xqDiff === prefs.xqDiff);
+      }
+    }
+  }
 
-let pendingGame = null;
-let pendingMode = "start";
+  function xqShowResult() {
+    if (!xq.over || !els.xqResult) return;
+    let title = "对局结束";
+    let sub = "";
+    if (xq.over.reason === "resign") {
+      title = "你认输了";
+      sub = "她安静地把棋子收好，\n等你再来一盘。";
+    } else if (xq.over.winner === xq.human) {
+      title = xq.over.reason === "checkmate" ? "漂亮，将死了！" : "你赢了！";
+      sub =
+        xq.over.reason === "checkmate"
+          ? "红方将死黑方，\n她输得心服口服。"
+          : "黑方困毙无子可动，\n按象棋规则红方获胜。";
+    } else {
+      title = xq.over.reason === "checkmate" ? "被将死了…" : "惜败";
+      sub =
+        xq.over.reason === "checkmate"
+          ? "绘梨衣将死了红方，\n再来一盘赢回来吧。"
+          : "红方无子可动，\n按象棋规则黑方获胜。";
+    }
+    els.xqResult.innerHTML =
+      '<div class="game-result-card">' +
+      '<div class="game-result-title">' + title + "</div>" +
+      '<div class="game-result-sub">' + sub + "</div>" +
+      '<div class="game-result-actions">' +
+      '<button class="result-btn primary" type="button" data-result-action="restart">再来一局</button>' +
+      '<button class="result-btn" type="button" data-result-action="menu">返回大厅</button>' +
+      "</div></div>";
+    els.xqResult.hidden = false;
+  }
 
-function showRules(game, mode) {
-  const box = document.getElementById("games-rules");
-  const title = document.getElementById("rules-title");
-  const body = document.getElementById("rules-body");
-  const startBtn = document.getElementById("rules-start");
-  const spec = GAME_RULES[game];
-  if (!box || !spec) return;
-  pendingGame = game;
-  pendingMode = mode;
-  if (title) title.textContent = spec.title;
-  if (body) body.innerHTML = spec.html;
-  if (startBtn) startBtn.textContent = mode === "resume" ? "继续" : "开始";
-  if (game === "fight") {
-    document.querySelectorAll(".diff-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.diff === (FIGHT.difficulty || "normal"));
+  function xqHideResult() {
+    if (!els.xqResult) return;
+    els.xqResult.hidden = true;
+    els.xqResult.innerHTML = "";
+  }
+
+  function xqHit(evt) {
+    const rect = els.xqBoard.getBoundingClientRect();
+    if (!rect.width || !rect.height) return -1;
+    const x = ((evt.clientX - rect.left) / rect.width) * XQ_W;
+    const y = ((evt.clientY - rect.top) / rect.height) * XQ_H;
+    const c = Math.round((x - XQ_PAD_X) / XQ_CX);
+    const r = Math.round((y - XQ_PAD_Y) / XQ_CY);
+    if (r < 0 || r > 9 || c < 0 || c > 8) return -1;
+    const dx = x - xqX(c);
+    const dy = y - xqY(r);
+    if (Math.hypot(dx, dy) > XQ_R + 5.5) return -1;
+    return r * 9 + c;
+  }
+
+  function xqAfterMove() {
+    xq.check = XQ.isKingInCheck(xq.board, xq.turn);
+    const st = XQ.getStatus(xq.board, xq.turn);
+    if (st.over) {
+      xq.over = { winner: st.winner, reason: st.reason, check: st.check };
+      xq.thinking = false;
+      xqRender();
+      xqUpdateUI();
+      xqShowResult();
+      return;
+    }
+    xqRender();
+    xqUpdateUI();
+    if (xq.turn === xq.ai) {
+      xqScheduleAI();
+    }
+  }
+
+  function xqHumanMove(move) {
+    if (!xq || xq.thinking || xq.over || xq.turn !== xq.human) return false;
+    const from = XQ.moveFrom(move);
+    const to = XQ.moveTo(move);
+    if (xq.board[from] === 0 || XQ.sideOf(xq.board[from]) !== xq.human) return false;
+    const legal = XQ.getLegalMovesFrom(xq.board, from);
+    if (legal.indexOf(to) < 0) return false;
+    const cap = XQ.makeMove(xq.board, from, to);
+    xq.history.push({ from: from, to: to, captured: cap });
+    xq.lastMove = { from: from, to: to };
+    xq.turn = xq.ai;
+    xq.selected = -1;
+    xq.destinations = [];
+    xqAfterMove();
+    return true;
+  }
+
+  function xqScheduleAI() {
+    if (!xq || xq.over || xq.turn !== xq.ai) return;
+    clearTimeout(xq.aiTimer);
+    const token = ++xq.aiToken;
+    const level = prefs.xqDiff;
+    xq.thinking = true;
+    xqUpdateUI();
+    xqRender();
+    xq.aiTimer = setTimeout(function () {
+      if (!xq || token !== xq.aiToken || xq.over || xq.turn !== xq.ai) return;
+      let move = -1;
+      try {
+        move = XQ.chooseMove(xq.board, xq.ai, { level: level });
+      } catch (err) {
+        console.error("象棋 AI 出错", err);
+      }
+      if (!xq || token !== xq.aiToken) return;
+      xq.thinking = false;
+      if (move < 0) {
+        const st = XQ.getStatus(xq.board, xq.turn);
+        xq.over = { winner: 1 - xq.turn, reason: st.reason || "stalemate", check: !!st.check };
+        xqRender();
+        xqUpdateUI();
+        xqShowResult();
+        return;
+      }
+      const from = XQ.moveFrom(move);
+      const to = XQ.moveTo(move);
+      const cap = XQ.makeMove(xq.board, from, to);
+      xq.history.push({ from: from, to: to, captured: cap });
+      xq.lastMove = { from: from, to: to };
+      xq.turn = xq.human;
+      xqAfterMove();
+    }, 320);
+  }
+
+  function xqOnClick(evt) {
+    if (!xq || xq.thinking || xq.over || xq.turn !== xq.human) return;
+    const hit = xqHit(evt);
+    if (hit < 0) return;
+    const piece = xq.board[hit];
+    if (piece && XQ.sideOf(piece) === xq.human) {
+      if (xq.selected === hit) {
+        xq.selected = -1;
+        xq.destinations = [];
+      } else {
+        xq.selected = hit;
+        xq.destinations = XQ.getLegalMovesFrom(xq.board, hit);
+      }
+      xqRender();
+      return;
+    }
+    if (xq.selected >= 0 && xq.destinations.indexOf(hit) >= 0) {
+      xqHumanMove(xq.selected * 128 + hit);
+      return;
+    }
+    if (xq.selected >= 0) {
+      xq.selected = -1;
+      xq.destinations = [];
+      xqRender();
+    }
+  }
+
+  function xqNewGame() {
+    if (xq) {
+      clearTimeout(xq.aiTimer);
+      xq.aiToken++;
+    }
+    xq = freshXiangqi();
+    xqHideResult();
+    xqRender();
+    xqUpdateUI();
+  }
+
+  function xqUndo() {
+    if (!xq || xq.thinking || !xq.history.length) return;
+    clearTimeout(xq.aiTimer);
+    xq.aiToken++;
+    xq.over = null;
+    xq.selected = -1;
+    xq.destinations = [];
+    xqHideResult();
+    while (xq.history.length) {
+      const h = xq.history.pop();
+      XQ.undoMove(xq.board, h.from, h.to, h.captured);
+      xq.turn = 1 - xq.turn;
+      if (xq.turn === xq.human) break;
+    }
+    if (xq.history.length) {
+      const last = xq.history[xq.history.length - 1];
+      xq.lastMove = { from: last.from, to: last.to };
+    } else {
+      xq.lastMove = null;
+    }
+    xq.check = XQ.isKingInCheck(xq.board, xq.turn);
+    xqRender();
+    xqUpdateUI();
+  }
+
+  function xqResign() {
+    if (!xq || xq.thinking || xq.over) return;
+    if (!window.confirm("确定要向绘梨衣认输吗？")) return;
+    clearTimeout(xq.aiTimer);
+    xq.aiToken++;
+    xq.thinking = false;
+    xq.over = { winner: xq.ai, reason: "resign", check: false };
+    xq.check = false;
+    xq.selected = -1;
+    xq.destinations = [];
+    xqRender();
+    xqUpdateUI();
+    xqShowResult();
+  }
+
+  /* ================================================================== */
+  /* 围棋                                                                */
+  /* ================================================================== */
+
+  function goPad(size) {
+    return size === 9 ? 23 : size === 13 ? 20 : 17;
+  }
+  function goCell(size) {
+    return (GO_CANVAS - 2 * goPad(size)) / (size - 1);
+  }
+  function goRadius(size) {
+    return size === 9 ? 16.2 : size === 13 ? 11 : 7.5;
+  }
+  function goStars(size) {
+    if (size === 9) return [[2, 2], [2, 6], [4, 4], [6, 2], [6, 6]];
+    const s = size === 13 ? [3, 6, 9] : [3, 9, 15];
+    const out = [];
+    for (let i = 0; i < s.length; i++) {
+      for (let j = 0; j < s.length; j++) out.push([s[i], s[j]]);
+    }
+    return out;
+  }
+
+  function freshWeiqi() {
+    return {
+      game: GO.createState(prefs.wqSize, 7.5),
+      thinking: false,
+      over: null,
+      aiTimer: 0,
+      aiToken: 0,
+      hover: -1,
+      notice: "",
+      noticeTimer: 0,
+    };
+  }
+
+  function drawGoBase(ctx, size) {
+    drawWood(ctx, GO_CANVAS, GO_CANVAS, "#efd6a4", "#e2bf85", "#cfa464");
+    const pad = goPad(size);
+    const cell = goCell(size);
+    const x0 = pad;
+    const y0 = pad;
+    const x1 = GO_CANVAS - pad;
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(58,34,16,.82)";
+    ctx.lineWidth = size === 19 ? 0.95 : 1.1;
+    ctx.lineCap = "round";
+    for (let i = 0; i < size; i++) {
+      const p = pad + i * cell;
+      ctx.beginPath();
+      ctx.moveTo(x0, p);
+      ctx.lineTo(x1, p);
+      ctx.moveTo(p, y0);
+      ctx.lineTo(p, x1);
+      ctx.stroke();
+    }
+    ctx.lineWidth = size === 19 ? 1.5 : 1.8;
+    ctx.strokeStyle = "rgba(50,28,12,.88)";
+    ctx.strokeRect(x0, y0, x1 - x0, x1 - y0);
+
+    // 星位
+    const stars = goStars(size);
+    const sr = clamp(cell * 0.12, 1.6, 2.9);
+    ctx.fillStyle = "rgba(40,24,12,.9)";
+    for (let i = 0; i < stars.length; i++) {
+      const x = pad + stars[i][1] * cell;
+      const y = pad + stars[i][0] * cell;
+      ctx.beginPath();
+      ctx.arc(x, y, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawGoStone(ctx, x, y, color, radius, alpha) {
+    ctx.save();
+    if (typeof alpha === "number") ctx.globalAlpha = alpha;
+
+    ctx.beginPath();
+    ctx.arc(x + radius * 0.12, y + radius * 0.2, radius, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(40,22,8,.3)";
+    ctx.fill();
+
+    const g = ctx.createRadialGradient(
+      x - radius * 0.35,
+      y - radius * 0.38,
+      radius * 0.08,
+      x,
+      y,
+      radius * 1.02
+    );
+    if (color === GO_BLACK) {
+      g.addColorStop(0, "#6d6d72");
+      g.addColorStop(0.35, "#2c2c30");
+      g.addColorStop(1, "#050506");
+    } else {
+      g.addColorStop(0, "#ffffff");
+      g.addColorStop(0.62, "#f3efe7");
+      g.addColorStop(1, "#c9c0b0");
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.lineWidth = color === GO_BLACK ? 0.8 : 0.9;
+    ctx.strokeStyle = color === GO_BLACK ? "rgba(0,0,0,.55)" : "rgba(92,70,44,.55)";
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(
+      x - radius * 0.32,
+      y - radius * 0.36,
+      radius * 0.28,
+      radius * 0.16,
+      -0.6,
+      0,
+      Math.PI * 2
+    );
+    ctx.fillStyle = color === GO_BLACK ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.72)";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function wqRender() {
+    if (!els.wqBoard || !wq) return;
+    const g = wq.game;
+    const size = g.size;
+    const pad = goPad(size);
+    const cell = goCell(size);
+    const radius = goRadius(size);
+    const ctx = setupCanvas(els.wqBoard, GO_CANVAS, GO_CANVAS);
+    if (!ctx) return;
+
+    drawGoBase(ctx, size);
+
+    for (let i = 0; i < g.board.length; i++) {
+      const v = g.board[i];
+      if (!v) continue;
+      const r = (i / size) | 0;
+      const c = i % size;
+      drawGoStone(ctx, pad + c * cell, pad + r * cell, v, radius);
+    }
+
+    const lm = g.lastMove;
+    if (lm >= 0 && g.board[lm]) {
+      const x = pad + (lm % size) * cell;
+      const y = pad + ((lm / size) | 0) * cell;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(2.1, radius * 0.25), 0, Math.PI * 2);
+      ctx.fillStyle = g.board[lm] === GO_BLACK ? "#ff9a9a" : "#d63c45";
+      ctx.fill();
+    }
+
+    if (
+      wq.hover >= 0 &&
+      !wq.thinking &&
+      !wq.over &&
+      g.toMove === GO_BLACK &&
+      g.board[wq.hover] === 0 &&
+      GO.isLegal(g, wq.hover)
+    ) {
+      const x = pad + (wq.hover % size) * cell;
+      const y = pad + ((wq.hover / size) | 0) * cell;
+      drawGoStone(ctx, x, y, GO_BLACK, radius, 0.42);
+    }
+  }
+
+  function wqStatusText() {
+    if (wq.over) {
+      if (wq.over.reason === "resign") return "你认输了";
+      return "对局结束 · 已数子";
+    }
+    if (wq.thinking) return "绘梨衣正在思考…";
+    if (wq.notice) return wq.notice;
+    const g = wq.game;
+    if (g.passes === 1) {
+      return g.toMove === GO_WHITE ? "你停了一手，等绘梨衣…" : "绘梨衣停了一手，轮到你了";
+    }
+    return g.toMove === GO_BLACK ? "轮到你落子（黑）" : "绘梨衣回合";
+  }
+
+  function wqUpdateUI() {
+    if (!els.wqStatus || !wq) return;
+    const g = wq.game;
+    const notice = !wq.thinking && !wq.over && !!wq.notice;
+    const humanWin =
+      wq.over && wq.over.reason !== "resign" &&
+      ((g.result && g.result.winner === GO_BLACK) ||
+        (wq.over.winner === GO_BLACK));
+    const warn = notice || (wq.over && !humanWin);
+    els.wqStatus.textContent = wqStatusText();
+    els.wqStatus.classList.toggle("warn", warn);
+    els.wqStatus.classList.toggle("good", !!humanWin);
+
+    els.wqChipBlack.classList.toggle("active", !wq.over && !g.over && g.toMove === GO_BLACK);
+    els.wqChipWhite.classList.toggle("active", !wq.over && !g.over && g.toMove === GO_WHITE);
+
+    els.wqInfo.textContent =
+      "提子 你 " + g.captures[GO_BLACK] + " · 她 " + g.captures[GO_WHITE];
+    els.wqUndo.disabled = wq.thinking || !g.history.length;
+    els.wqPass.disabled =
+      wq.thinking || !!wq.over || g.over || g.toMove !== GO_BLACK;
+    els.wqResign.disabled = wq.thinking || !!wq.over;
+    els.wqBoard.style.cursor =
+      wq.over || wq.thinking || g.toMove !== GO_BLACK ? "default" : "pointer";
+
+    if (els.wqView) {
+      const dbtns = els.wqView.querySelectorAll("[data-wq-diff]");
+      for (let i = 0; i < dbtns.length; i++) {
+        dbtns[i].classList.toggle("active", dbtns[i].dataset.wqDiff === prefs.wqDiff);
+      }
+      const sbtns = els.wqView.querySelectorAll("[data-wq-size]");
+      for (let i = 0; i < sbtns.length; i++) {
+        sbtns[i].classList.toggle("active", Number(sbtns[i].dataset.wqSize) === g.size);
+      }
+    }
+  }
+
+  function wqShowResult() {
+    if (!wq.over || !els.wqResult) return;
+    const g = wq.game;
+    let title = "对局结束";
+    let sub = "";
+    let humanWin = false;
+    if (wq.over.reason === "resign") {
+      title = "你认输了";
+      sub = "她把棋子轻轻收回棋盒，\n等你休息好了再来。";
+    } else {
+      const r = g.result || GO.score(g);
+      humanWin = r.winner === GO_BLACK;
+      title = r.winner === 0 ? "平分秋色" : humanWin ? "你赢了！" : "她赢了这盘";
+      const whiteTxt = Number.isInteger(r.white) ? String(r.white) : r.white.toFixed(1);
+      sub =
+        "黑 " + r.black + " 目 · 白 " + whiteTxt + " 目\n" +
+        "（白贴 " + r.komi + " 目，中国规则数子）\n" +
+        (humanWin ? "黑棋守住了贴目，赢得漂亮。" : "白棋略胜一筹，再来一盘？");
+    }
+    els.wqResult.innerHTML =
+      '<div class="game-result-card">' +
+      '<div class="game-result-title">' + title + "</div>" +
+      '<div class="game-result-sub">' + sub + "</div>" +
+      '<div class="game-result-actions">' +
+      '<button class="result-btn primary" type="button" data-result-action="restart">再来一局</button>' +
+      '<button class="result-btn" type="button" data-result-action="menu">返回大厅</button>' +
+      "</div></div>";
+    els.wqResult.hidden = false;
+  }
+
+  function wqHideResult() {
+    if (!els.wqResult) return;
+    els.wqResult.hidden = true;
+    els.wqResult.innerHTML = "";
+  }
+
+  function wqSetNotice(text) {
+    if (!wq) return;
+    const cur = wq;
+    cur.notice = text;
+    clearTimeout(cur.noticeTimer);
+    cur.noticeTimer = setTimeout(function () {
+      if (wq !== cur) return;
+      cur.notice = "";
+      wqUpdateUI();
+    }, 2400);
+    wqUpdateUI();
+  }
+
+  function wqHit(evt) {
+    const rect = els.wqBoard.getBoundingClientRect();
+    if (!rect.width || !rect.height) return -1;
+    const g = wq.game;
+    const size = g.size;
+    const pad = goPad(size);
+    const cell = goCell(size);
+    const x = ((evt.clientX - rect.left) / rect.width) * GO_CANVAS;
+    const y = ((evt.clientY - rect.top) / rect.height) * GO_CANVAS;
+    const c = Math.round((x - pad) / cell);
+    const r = Math.round((y - pad) / cell);
+    if (r < 0 || r >= size || c < 0 || c >= size) return -1;
+    const dx = x - (pad + c * cell);
+    const dy = y - (pad + r * cell);
+    if (Math.hypot(dx, dy) > cell * 0.64) return -1;
+    return r * size + c;
+  }
+
+  function wqAfterMove() {
+    if (!wq) return;
+    const g = wq.game;
+    wq.hover = -1;
+    wq.notice = "";
+    if (g.over) {
+      wq.over = g.result || GO.score(g);
+      wq.thinking = false;
+      wqRender();
+      wqUpdateUI();
+      wqShowResult();
+      return;
+    }
+    wqRender();
+    wqUpdateUI();
+    if (g.toMove === GO_WHITE) {
+      wqScheduleAI();
+    }
+  }
+
+  function wqHumanPlay(idx) {
+    if (!wq || wq.thinking || wq.over || wq.game.over) return false;
+    const g = wq.game;
+    if (g.toMove !== GO_BLACK) return false;
+    if (idx < 0 || idx >= g.board.length) return false;
+    if (g.board[idx] !== 0) return false;
+    const res = GO.play(g, idx);
+    if (!res.ok) {
+      if (res.reason === "ko") wqSetNotice("打劫：这里暂时不能立刻提回");
+      else if (res.reason === "suicide") wqSetNotice("这里是禁入点（落子后无气）");
+      else wqSetNotice("这里不能落子");
+      return false;
+    }
+    wqAfterMove();
+    return true;
+  }
+
+  function wqHumanPass() {
+    if (!wq || wq.thinking || wq.over || wq.game.over) return false;
+    const g = wq.game;
+    if (g.toMove !== GO_BLACK) return false;
+    GO.pass(g);
+    wqAfterMove();
+    return true;
+  }
+
+  function wqScheduleAI() {
+    if (!wq || wq.over || wq.game.over || wq.game.toMove !== GO_WHITE) return;
+    clearTimeout(wq.aiTimer);
+    const token = ++wq.aiToken;
+    const level = prefs.wqDiff;
+    wq.thinking = true;
+    wqUpdateUI();
+    wqRender();
+    wq.aiTimer = setTimeout(function () {
+      if (!wq || token !== wq.aiToken || wq.over) return;
+      const g = wq.game;
+      if (g.over || g.toMove !== GO_WHITE) {
+        wq.thinking = false;
+        wqUpdateUI();
+        return;
+      }
+      let choice = null;
+      try {
+        choice = GO.chooseMove(g, level);
+      } catch (err) {
+        console.error("围棋 AI 出错", err);
+      }
+      if (!wq || token !== wq.aiToken) return;
+      wq.thinking = false;
+      let res;
+      if (!choice || choice.move === -1) {
+        res = GO.pass(g);
+      } else {
+        res = GO.play(g, choice.move);
+        if (!res.ok) res = GO.pass(g);
+      }
+      if (g.over) {
+        wq.over = g.result || GO.score(g);
+        wq.hover = -1;
+        wqRender();
+        wqUpdateUI();
+        wqShowResult();
+      } else {
+        wq.hover = -1;
+        wqRender();
+        wqUpdateUI();
+      }
+    }, 340);
+  }
+
+  function wqOnClick(evt) {
+    if (!wq || wq.thinking || wq.over || wq.game.toMove !== GO_BLACK) return;
+    const hit = wqHit(evt);
+    if (hit < 0) return;
+    wqHumanPlay(hit);
+  }
+
+  function wqOnMove(evt) {
+    if (!wq) return;
+    const g = wq.game;
+    if (wq.thinking || wq.over || g.toMove !== GO_BLACK) {
+      if (wq.hover !== -1) {
+        wq.hover = -1;
+        wqRender();
+      }
+      return;
+    }
+    const hit = wqHit(evt);
+    const next = hit >= 0 && g.board[hit] === 0 && hit !== g.ko && GO.isLegal(g, hit) ? hit : -1;
+    if (next !== wq.hover) {
+      wq.hover = next;
+      wqRender();
+    }
+  }
+
+  function wqOnLeave() {
+    if (!wq || wq.hover === -1) return;
+    wq.hover = -1;
+    wqRender();
+  }
+
+  function wqNewGame() {
+    if (wq) {
+      clearTimeout(wq.aiTimer);
+      clearTimeout(wq.noticeTimer);
+      wq.aiToken++;
+    }
+    wq = freshWeiqi();
+    wqHideResult();
+    wqRender();
+    wqUpdateUI();
+  }
+
+  function wqSetSize(size) {
+    size = Number(size);
+    if ([9, 13, 19].indexOf(size) < 0) return;
+    if (size === (wq ? wq.game.size : prefs.wqSize)) return;
+    prefs.wqSize = size;
+    savePrefs();
+    wqNewGame();
+  }
+
+  function wqUndo() {
+    if (!wq || wq.thinking || !wq.game.history.length) return;
+    clearTimeout(wq.aiTimer);
+    clearTimeout(wq.noticeTimer);
+    wq.aiToken++;
+    wq.over = null;
+    wq.notice = "";
+    wq.hover = -1;
+    wqHideResult();
+    const g = wq.game;
+    let popped = 0;
+    while (g.history.length) {
+      if (!GO.undo(g)) break;
+      popped++;
+      if (g.toMove === GO_BLACK) break;
+    }
+    wqRender();
+    wqUpdateUI();
+  }
+
+  function wqResign() {
+    if (!wq || wq.thinking || wq.over || wq.game.over) return;
+    if (!window.confirm("确定要向绘梨衣认输吗？")) return;
+    clearTimeout(wq.aiTimer);
+    wq.aiToken++;
+    wq.thinking = false;
+    wq.over = { winner: GO_WHITE, reason: "resign" };
+    wq.hover = -1;
+    wqRender();
+    wqUpdateUI();
+    wqShowResult();
+  }
+
+  /* ================================================================== */
+  /* 弹层与菜单                                                          */
+  /* ================================================================== */
+
+  function showRules(which) {
+    const r = RULES[which];
+    if (!r || !els.gameRules) return;
+    els.rulesTitle.textContent = r.title;
+    els.rulesBody.innerHTML = r.html;
+    els.gameRules.hidden = false;
+  }
+
+  function hideRules() {
+    if (els.gameRules) els.gameRules.hidden = true;
+  }
+
+  function showMenu() {
+    ui.view = "menu";
+    hideRules();
+    if (els.gamesMenu) els.gamesMenu.hidden = false;
+    if (els.xqView) els.xqView.hidden = true;
+    if (els.wqView) els.wqView.hidden = true;
+    if (els.gamesTitle) els.gamesTitle.textContent = "和绘梨衣对弈";
+    if (els.gamesSub) els.gamesSub.textContent = "挑一盘，落子无悔";
+    if (els.gamesShell) els.gamesShell.scrollTop = 0;
+  }
+
+  function openGame(which) {
+    if (which !== "xiangqi" && which !== "weiqi") return;
+    ui.view = which;
+    hideRules();
+    if (els.gamesMenu) els.gamesMenu.hidden = true;
+    if (els.xqView) els.xqView.hidden = which !== "xiangqi";
+    if (els.wqView) els.wqView.hidden = which !== "weiqi";
+    if (els.gamesTitle) els.gamesTitle.textContent = "和绘梨衣对弈";
+    if (els.gamesSub) {
+      els.gamesSub.textContent =
+        which === "xiangqi" ? "楚河汉界 · 你执红先走" : "黑白之间 · 你执黑先行";
+    }
+    if (els.gamesShell) els.gamesShell.scrollTop = 0;
+    if (which === "xiangqi") {
+      xqRender();
+      xqUpdateUI();
+    } else {
+      wqRender();
+      wqUpdateUI();
+    }
+  }
+
+  function openGames() {
+    if (!els.games) return;
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      try {
+        document.activeElement.blur();
+      } catch (e) {}
+    }
+    els.games.hidden = false;
+    showMenu();
+  }
+
+  function closeGames() {
+    if (!els.games) return;
+    if (!els.games.hidden) els.games.hidden = true;
+    hideRules();
+  }
+
+  /* ================================================================== */
+  /* 事件绑定                                                            */
+  /* ================================================================== */
+
+  function bindEvents() {
+    // 顶部入口
+    const btnGames = $("btn-games");
+    if (btnGames) btnGames.addEventListener("click", openGames);
+    if (els.gamesClose) els.gamesClose.addEventListener("click", closeGames);
+    if (els.games) {
+      els.games.addEventListener("click", function (evt) {
+        if (evt.target === els.games) closeGames();
+      });
+    }
+
+    // 菜单卡片
+    if (els.gamesMenu) {
+      els.gamesMenu.addEventListener("click", function (evt) {
+        const card = evt.target.closest ? evt.target.closest(".game-card") : null;
+        if (!card) return;
+        openGame(card.dataset.game);
+      });
+    }
+
+    // 返回大厅
+    const xqBack = $("xiangqi-back");
+    if (xqBack) xqBack.addEventListener("click", showMenu);
+    const wqBack = $("weiqi-back");
+    if (wqBack) wqBack.addEventListener("click", showMenu);
+
+    // 中国象棋
+    if (els.xqBoard) els.xqBoard.addEventListener("click", xqOnClick);
+    if (els.xqNew) els.xqNew.addEventListener("click", xqNewGame);
+    if (els.xqUndo) els.xqUndo.addEventListener("click", xqUndo);
+    if (els.xqResign) els.xqResign.addEventListener("click", xqResign);
+    if (els.xqRulesBtn) {
+      els.xqRulesBtn.addEventListener("click", function () {
+        showRules("xiangqi");
+      });
+    }
+    if (els.xqResult) {
+      els.xqResult.addEventListener("click", function (evt) {
+        const btn = evt.target.closest ? evt.target.closest("[data-result-action]") : null;
+        if (!btn) return;
+        if (btn.dataset.resultAction === "restart") xqNewGame();
+        else if (btn.dataset.resultAction === "menu") showMenu();
+      });
+    }
+    if (els.xqView) {
+      els.xqView.addEventListener("click", function (evt) {
+        const btn = evt.target.closest ? evt.target.closest("[data-xq-diff]") : null;
+        if (!btn) return;
+        prefs.xqDiff = btn.dataset.xqDiff;
+        savePrefs();
+        xqUpdateUI();
+      });
+    }
+
+    // 围棋
+    if (els.wqBoard) {
+      els.wqBoard.addEventListener("click", wqOnClick);
+      els.wqBoard.addEventListener("pointermove", wqOnMove);
+      els.wqBoard.addEventListener("pointerleave", wqOnLeave);
+    }
+    if (els.wqNew) els.wqNew.addEventListener("click", wqNewGame);
+    if (els.wqUndo) els.wqUndo.addEventListener("click", wqUndo);
+    if (els.wqPass) els.wqPass.addEventListener("click", wqHumanPass);
+    if (els.wqResign) els.wqResign.addEventListener("click", wqResign);
+    if (els.wqRulesBtn) {
+      els.wqRulesBtn.addEventListener("click", function () {
+        showRules("weiqi");
+      });
+    }
+    if (els.wqResult) {
+      els.wqResult.addEventListener("click", function (evt) {
+        const btn = evt.target.closest ? evt.target.closest("[data-result-action]") : null;
+        if (!btn) return;
+        if (btn.dataset.resultAction === "restart") wqNewGame();
+        else if (btn.dataset.resultAction === "menu") showMenu();
+      });
+    }
+    if (els.wqView) {
+      els.wqView.addEventListener("click", function (evt) {
+        const dbtn = evt.target.closest ? evt.target.closest("[data-wq-diff]") : null;
+        if (dbtn) {
+          prefs.wqDiff = dbtn.dataset.wqDiff;
+          savePrefs();
+          wqUpdateUI();
+          return;
+        }
+        const sbtn = evt.target.closest ? evt.target.closest("[data-wq-size]") : null;
+        if (sbtn) wqSetSize(Number(sbtn.dataset.wqSize));
+      });
+    }
+
+    // 规则浮层
+    if (els.rulesClose) els.rulesClose.addEventListener("click", hideRules);
+    if (els.gameRules) {
+      els.gameRules.addEventListener("click", function (evt) {
+        if (evt.target === els.gameRules) hideRules();
+      });
+    }
+
+    // 键盘：Escape 逐层关闭（捕获阶段，优先于聊天窗快捷键）
+    document.addEventListener(
+      "keydown",
+      function (evt) {
+        if (!els.games || els.games.hidden) return;
+        if (evt.key === "Escape") {
+          evt.preventDefault();
+          evt.stopImmediatePropagation();
+          if (els.gameRules && !els.gameRules.hidden) hideRules();
+          else if (ui.view !== "menu") showMenu();
+          else closeGames();
+        }
+      },
+      true
+    );
+  }
+
+  function cacheEls() {
+    [
+      "games", "games-shell", "games-title", "games-sub", "games-close", "games-menu",
+      "xiangqi-view", "weiqi-view",
+      "xq-board", "xq-status", "xq-chip-red", "xq-chip-black", "xq-result",
+      "xq-new", "xq-undo", "xq-resign", "xq-rules-btn",
+      "wq-board", "wq-status", "wq-chip-black", "wq-chip-white", "wq-result",
+      "wq-info", "wq-new", "wq-undo", "wq-pass", "wq-resign", "wq-rules-btn",
+      "game-rules", "rules-title", "rules-body", "rules-close",
+    ].forEach(function (id) {
+      els[id.replace(/-([a-z])/g, function (_, ch) {
+        return ch.toUpperCase();
+      })] = $(id);
     });
+    els.xqView = $("xiangqi-view");
+    els.wqView = $("weiqi-view");
+    els.xqRulesBtn = $("xq-rules-btn");
+    els.wqRulesBtn = $("wq-rules-btn");
+    els.btnGames = $("btn-games");
   }
-  box.hidden = false;
-  document.querySelector(".games-shell")?.classList.add("rules-open");
-  if (game === "fight") FIGHT.paused = true;
-}
 
-function hideRules() {
-  const box = document.getElementById("games-rules");
-  if (box) box.hidden = true;
-  document.querySelector(".games-shell")?.classList.remove("rules-open");
-  if (pendingGame === "fight" && pendingMode === "resume") FIGHT.paused = false;
-  if (pendingMode === "start") {
-    const game = pendingGame;
-    pendingGame = null;
-    if (game === "fight") startFight();
-    if (game === "notebook") startNotebook();
+  function init() {
+    cacheEls();
+    if (!els.games) return;
+    loadPrefs();
+    xq = freshXiangqi();
+    wq = freshWeiqi();
+    bindEvents();
+    xqRender();
+    wqRender();
+    xqUpdateUI();
+    wqUpdateUI();
+
+    // 调试入口（供自动化测试和排查使用）
+    window.__eriGames = {
+      open: openGames,
+      close: closeGames,
+      showMenu: showMenu,
+      openGame: openGame,
+      showRules: showRules,
+      hideRules: hideRules,
+      prefs: function () {
+        return prefs;
+      },
+      xiangqi: {
+        state: function () { return xq; },
+        newGame: xqNewGame,
+        undo: xqUndo,
+        resign: xqResign,
+        render: xqRender,
+        humanMove: function (from, to) {
+          if (!xq || xq.thinking || xq.over || xq.turn !== xq.human) return false;
+          return xqHumanMove(from * 128 + to);
+        },
+      },
+      weiqi: {
+        state: function () { return wq; },
+        newGame: wqNewGame,
+        undo: wqUndo,
+        pass: wqHumanPass,
+        resign: wqResign,
+        render: wqRender,
+        play: wqHumanPlay,
+        setSize: wqSetSize,
+      },
+    };
+
+    // 支持 ?panel=games 直接打开对弈（可选 &game=xiangqi|weiqi）
+    setTimeout(function () {
+      try {
+        const params = new URLSearchParams(location.search);
+        if (params.get("panel") === "games") {
+          openGames();
+          const g = params.get("game");
+          if (g === "xiangqi" || g === "weiqi") openGame(g);
+        }
+      } catch (e) {}
+    }, 900);
   }
-  pendingGame = null;
-  pendingMode = "start";
-}
 
-function toggleRules(game) {
-  const box = document.getElementById("games-rules");
-  if (!box) return;
-  if (box.hidden) showRules(game, "resume");
-  else hideRules();
-}
-
-/* ---------------------------- 初始化 ---------------------------- */
-
-function setupGames() {
-  const btn = document.getElementById("btn-games");
-  const modal = document.getElementById("games");
-  if (!btn || !modal) return;
-
-  btn.addEventListener("click", openGames);
-  document.getElementById("games-close")?.addEventListener("click", closeGames);
-  modal.addEventListener("click", (event) => {
-    if (event.target === modal) closeGames();
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !modal.hidden) closeGames();
-    if (!modal.hidden && !document.getElementById("games-stage").hidden && event.key.toLowerCase() === "r" && FIGHT.over) {
-      startFight();
-    }
-  });
-
-  document.querySelectorAll("[data-game]").forEach((card) => {
-    card.addEventListener("click", () => {
-      const game = card.dataset.game;
-      showRules(game, "start");
-    });
-  });
-
-  document.getElementById("rules-body")?.addEventListener("click", (event) => {
-    const diff = event.target?.dataset?.diff;
-    if (!diff) return;
-    FIGHT.difficulty = diff;
-    document.querySelectorAll(".diff-btn").forEach((b) => b.classList.toggle("active", b.dataset.diff === diff));
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (modal.hidden) return;
-    if (event.key.toLowerCase() === "m") {
-      SND.on = !SND.on;
-      statusHint(SND.on ? "声音：开" : "声音：关");
-    }
-  });
-
-  document.getElementById("rules-start")?.addEventListener("click", hideRules);
-  document.getElementById("fight-rules-btn")?.addEventListener("click", () => toggleRules("fight"));
-  document.getElementById("notebook-rules-btn")?.addEventListener("click", () => toggleRules("notebook"));
-
-  document.addEventListener("keydown", (event) => {
-    if (modal.hidden) return;
-    const k = event.key.toLowerCase();
-    if (k === "h") {
-      const stageVisible = !document.getElementById("games-stage").hidden;
-      const nbVisible = !document.getElementById("games-notebook").hidden;
-      if (stageVisible) toggleRules("fight");
-      else if (nbVisible) toggleRules("notebook");
-    }
-  });
-}
-
-setupGames();
-
+  init();
+})();

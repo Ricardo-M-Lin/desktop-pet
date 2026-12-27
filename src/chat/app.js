@@ -2710,14 +2710,5 @@ setTimeout(() => {
     const params = new URLSearchParams(location.search);
     const panel = params.get("panel");
     if (panel === "memory") openMemory("nebula");
-    if (panel === "games") {
-      openGames();
-      const game = params.get("game");
-      if (game && params.get("rules") === "1") { showRules(game, "start"); if (params.get("auto") === "1") setTimeout(hideRules, 1200); }
-      else {
-        if (game === "fight") startFight();
-        if (game === "notebook") startNotebook();
-      }
-    }
   } catch {}
 }, 900);

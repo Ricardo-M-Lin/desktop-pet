@@ -39,6 +39,10 @@ Copy-Item (Join-Path $Repo 'package.json') $stage
 if ($LASTEXITCODE -ne 0) { throw "asar pack failed with exit code $LASTEXITCODE" }
 
 Copy-Item (Join-Path $electronDist '*') $out -Recurse -Force
+$villa = Join-Path $Repo 'unity-house'
+if (Test-Path -LiteralPath (Join-Path $villa 'SakuraVilla.exe')) {
+  Copy-Item -LiteralPath $villa -Destination (Join-Path $out 'resources\unity-house') -Recurse
+}
 $electronExe = Join-Path $out 'electron.exe'
 $petExe = Join-Path $out '绘梨衣桌宠.exe'
 if (-not (Test-Path -LiteralPath $electronExe)) { throw "Electron executable missing: $electronExe" }
