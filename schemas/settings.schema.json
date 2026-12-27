@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ricardo-M-Lin/desktop-pet/schemas/settings.schema.json",
+  "title": "settings.json（对话窗口设置）",
+  "description": "对应 electron/chat-backend.cjs 的 DEFAULT_SETTINGS 与 sanitizeSettings()。落盘文件不含 apiKey 字段，只保存加密后的 apiKeyEnc。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "personaId",
+    "personaName",
+    "personaPrompt",
+    "userName",
+    "baseUrl",
+    "model",
+    "temperature",
+    "maxTokens",
+    "contextMessages",
+    "stream",
+    "pinned",
+    "notifications",
+    "voiceEnabled",
+    "voiceId",
+    "voiceRate",
+    "localRoot",
+    "localUrl",
+    "localRef",
+    "localPromptText",
+    "localPromptLang",
+    "apiKeyEnc",
+    "windowBounds",
+    "hideHintShown"
+  ],
+  "properties": {
+    "personaId": { "type": "string", "minLength": 1, "maxLength": 60, "default": "eri" },
+    "personaName": { "type": "string", "minLength": 1, "maxLength": 60, "default": "上杉绘梨衣" },
+    "personaPrompt": { "type": "string", "maxLength": 20000, "default": "" },
+    "userName": { "type": "string", "maxLength": 32, "default": "" },
+    "baseUrl": {
+      "type": "string",
+      "pattern": "^https?://",
+      "maxLength": 300,
+      "default": "https://open-ai.baomiao.cn/v1"
+    },
+    "model": { "type": "string", "minLength": 1, "maxLength": 160, "default": "DeepSeek-V4.1-Flash 1017(1.20x)" },
+    "temperature": { "type": "number", "minimum": 0, "maximum": 2, "default": 0.9 },
+    "maxTokens": { "type": "integer", "minimum": 64, "maximum": 2048, "default": 420 },
+    "contextMessages": { "type": "integer", "minimum": 4, "maximum": 100, "default": 40 },
+    "stream": { "type": "boolean", "default": true },
+    "pinned": { "type": "boolean", "default": false },
+    "notifications": { "type": "boolean", "default": true },
+    "voiceEnabled": { "type": "boolean", "default": true },
+    "voiceId": {
+      "type": "string",
+      "enum": ["local", "zh-CN-XiaoxiaoNeural", "zh-CN-XiaoyiNeural", "zh-CN-YunxiNeural", "zh-CN-YunyangNeural"],
+      "default": "local"
+    },
+    "voiceRate": { "type": "integer", "minimum": -50, "maximum": 50, "default": 0 },
+    "localRoot": { "type": "string", "maxLength": 300, "default": "C:\\Users\\linjunxin\\Documents\\GPT-SoVITS" },
+    "localUrl": { "type": "string", "maxLength": 120, "default": "http://127.0.0.1:9880" },
+    "localRef": { "type": "string", "maxLength": 120, "default": "ref-erii.wav" },
+    "localPromptText": { "type": "string", "maxLength": 500, "default": "书上说新春里会有好多新的美丽风景。" },
+    "localPromptLang": { "type": "string", "maxLength": 10, "default": "zh" },
+    "apiKeyEnc": {
+      "type": "string",
+      "maxLength": 4000,
+      "pattern": "^(enc:|plain:)?$|^(enc|plain):",
+      "default": "",
+      "description": "enc:<base64> 表示 Electron safeStorage 加密；plain:<key> 表示系统不支持加密时的本地回退。任何情况下都不得提交真实值。"
+    },
+    "windowBounds": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "width", "height"],
+          "properties": {
+            "x": { "type": "integer" },
+            "y": { "type": "integer" },
+            "width": { "type": "integer", "minimum": 1 },
+            "height": { "type": "integer", "minimum": 1 }
+          }
+        }
+      ],
+      "default": null
+    },
+    "hideHintShown": { "type": "boolean", "default": false }
+  }
+}

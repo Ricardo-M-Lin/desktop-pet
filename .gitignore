@@ -56,3 +56,8 @@ desktop.ini
 /.live2d/reconstructed/momose_tutorial01*
 /.live2d/reconstructed/*_preview.png
 /.live2d/reconstructed/*_clean.png
+
+# Live2D 原生运行时（按 scripts/fetch-live2d-runtime.mjs 按需获取，不入库：
+# 其中 Cubism Core 受 Live2D 专有许可约束，见 docs/SOURCES.md）
+/src/chat/vendor/live2d/*.js
+/src/chat/vendor/live2d/*.js.map

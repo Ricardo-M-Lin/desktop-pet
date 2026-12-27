@@ -929,12 +929,22 @@ ipcMain.handle("shihai:delete", (_event, payload) => {
     if (type === "loop") {
       const loops = readShihaiJson("open_loops.json");
       const next = loops.filter((l) => String(l?.content || "") !== content);
-      fs.writeFileSync(path.join(SHIHAI_DIR, "open_loops.json"), JSON.stringify(next.slice(-100), null, 2), "utf8");
+      // 删除单条不应顺手把长期记忆截断到比维护上限更小（与 CONFIG.loopsKeep 保持一致）
+      fs.writeFileSync(
+        path.join(SHIHAI_DIR, "open_loops.json"),
+        JSON.stringify(next.slice(-shihaiMaintenance.CONFIG.loopsKeep), null, 2),
+        "utf8",
+      );
       return { ok: true };
     }
     const facts = readShihaiJson("facts.json");
     const next = facts.filter((f) => String(f?.content || "") !== content);
-    fs.writeFileSync(path.join(SHIHAI_DIR, "facts.json"), JSON.stringify(next.slice(-300), null, 2), "utf8");
+    // 同上：按 CONFIG.factsKeep 截断，而不是旧的 300 条
+    fs.writeFileSync(
+      path.join(SHIHAI_DIR, "facts.json"),
+      JSON.stringify(next.slice(-shihaiMaintenance.CONFIG.factsKeep), null, 2),
+      "utf8",
+    );
     return { ok: true };
   } catch {
     return { ok: false };

@@ -5,6 +5,13 @@
 /* ------------------------------------------------------------------ */
 
 const ERI = window.eri;
+// 识海搜索：优先用 memory-search.js 提供的实现；页面单独打开时退回简单的包含匹配。
+const MEMORY_SEARCH = window.EriMemorySearch || {
+  matches: (text, query) => {
+    const q = String(query || "").trim();
+    return !q || String(text == null ? "" : text).includes(q);
+  },
+};
 const PERSONAS = Array.isArray(window.ERI_PERSONAS) ? window.ERI_PERSONAS : [];
 const DEMO = new URLSearchParams(location.search).get("demo") || "";
 const STORAGE_HISTORY = "eri.chat.history.v1";
@@ -2504,7 +2511,7 @@ function renderMemory() {
   const data = memoryData || {};
   const q = memoryQuery.trim();
   if (search) {
-    const hideSearch = ["nebula", "loops", "self", "canon", "rules"].includes(memoryTab);
+    const hideSearch = ["nebula", "self", "canon", "rules"].includes(memoryTab);
     search.style.display = hideSearch ? "none" : "";
   }
 
@@ -2526,7 +2533,7 @@ function renderMemory() {
   let count = 0;
 
   if (memoryTab === "facts") {
-    const items = (data.facts || []).filter((f) => !q || String(f.content).includes(q));
+    const items = (data.facts || []).filter((f) => !q || MEMORY_SEARCH.matches(f.content, q));
     count = items.length;
     html = items
       .map((f) =>
@@ -2537,7 +2544,7 @@ function renderMemory() {
       .join("");
     if (!html) html = '<div class="mem-empty">还没记住什么。聊天时说「我叫…」「我喜欢…」她会记下来。</div>';
   } else if (memoryTab === "loops") {
-    const items = data.loops || [];
+    const items = (data.loops || []).filter((l) => !q || MEMORY_SEARCH.matches(l.content, q));
     count = items.length;
     html = items
       .map((l) =>
@@ -2548,7 +2555,7 @@ function renderMemory() {
       .join("");
     if (!html) html = '<div class="mem-empty">没有答应过还没做完的事。</div>';
   } else if (memoryTab === "timeline") {
-    const items = memoryLines(data.timeline).filter((x) => !q || x.includes(q));
+    const items = memoryLines(data.timeline).filter((x) => !q || MEMORY_SEARCH.matches(x, q));
     count = items.length;
     html = items.map((line) => card(line, "")).join("") || '<div class="mem-empty">时间线还是空的。</div>';
   } else if (memoryTab === "rules") {
